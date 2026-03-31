@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__SCENE_NAME__ · AI 模型对比测试台</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+  background: #0a0d14; color: #e1e4e8; min-height: 100vh;
+}
+.header {
+  background: linear-gradient(135deg, #0f1320 0%, #131929 100%);
+  border-bottom: 1px solid #1e2536;
+  padding: 14px 28px;
+  display: flex; align-items: center; gap: 14px;
+}
+.logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, #5b6cf8, #a855f7);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.header-text h1 { font-size: 15px; font-weight: 700; color: #f0f6ff; }
+.header-text p  { font-size: 12px; color: #6b7a99; margin-top: 1px; }
+.badge {
+  margin-left: auto;
+  font-size: 11px; padding: 3px 10px; border-radius: 20px;
+  background: rgba(91,108,248,.15); border: 1px solid rgba(91,108,248,.3);
+  color: #a5b4fc;
+}
+.main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
+.input-card {
+  background: #0f1320; border: 1px solid #1e2536;
+  border-radius: 14px; padding: 22px 24px; margin-bottom: 24px;
+}
+.input-card h2 {
+  font-size: 13px; font-weight: 600; color: #8892aa;
+  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 14px;
+}
+.input-row { display: flex; gap: 12px; }
+textarea {
+  flex: 1; background: #080b12; border: 1px solid #1e2536;
+  border-radius: 10px; color: #dde3f0; font-size: 14px;
+  padding: 13px 16px; resize: none; height: 88px; outline: none;
+  font-family: inherit; line-height: 1.6; transition: border-color .2s;
+}
+textarea:focus { border-color: #5b6cf8; }
+.btn-group { display: flex; flex-direction: column; gap: 8px; }
+.btn-primary {
+  background: linear-gradient(135deg, #5b6cf8, #a855f7);
+  color: #fff; border: none; border-radius: 10px;
+  padding: 0 22px; font-size: 14px; font-weight: 600;
+  cursor: pointer; white-space: nowrap; min-height: 44px;
+  transition: opacity .2s;
+}
+.btn-primary:hover { opacity: .85; }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+.btn-ghost {
+  background: transparent; color: #6b7a99;
+  border: 1px solid #1e2536; border-radius: 10px;
+  padding: 0 16px; font-size: 13px; cursor: pointer;
+  min-height: 36px; transition: all .2s;
+}
+.btn-ghost:hover { border-color: #5b6cf8; color: #e1e4e8; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px; margin-bottom: 32px;
+}
+@media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+.model-card {
+  background: #0f1320; border: 1px solid #1e2536;
+  border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: border-color .2s;
+}
+.model-card.streaming { border-color: #5b6cf8; }
+.card-head {
+  padding: 13px 16px; border-bottom: 1px solid #1e2536;
+  background: #111725;
+  display: flex; align-items: center; gap: 10px;
+}
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #2a3148; flex-shrink: 0; transition: all .3s;
+}
+.dot.ready   { background: #3fb950; box-shadow: 0 0 6px #3fb950; }
+.dot.thinking{ background: #d29922; animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+.model-name  { font-size: 13px; font-weight: 700; color: #e8edf8; flex: 1; }
+.model-tag   {
+  font-size: 10px; padding: 2px 9px; border-radius: 10px;
+  background: rgba(91,108,248,.12); color: #a5b4fc;
+  border: 1px solid rgba(91,108,248,.2);
+}
+.model-time  { font-size: 11px; color: #4a5568; }
+.card-body {
+  padding: 16px; flex: 1;
+  min-height: 180px; max-height: 400px; overflow-y: auto;
+  font-size: 14px; line-height: 1.75; color: #c5cde0;
+  white-space: pre-wrap; word-break: break-word;
+}
+.card-body::-webkit-scrollbar { width: 3px; }
+.card-body::-webkit-scrollbar-thumb { background: #1e2536; border-radius: 2px; }
+.placeholder { color: #3a4258; font-style: italic; font-size: 13px; }
+.card-foot {
+  padding: 9px 16px; border-top: 1px solid #1e2536;
+  display: flex; gap: 16px; font-size: 11px; color: #4a5568;
+}
+.footer { text-align: center; padding: 28px; font-size: 12px; color: #2e3852; }
+.footer a { color: #5b6cf8; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">🤖</div>
+  <div class="header-text">
+    <h1>__SCENE_NAME__ · AI 模型对比测试台</h1>
+    <p>多模型并排对比 · 实时流式输出 · Powered by PPIO</p>
+  </div>
+  <span class="badge">Live Demo</span>
+</div>
+
+<div class="main">
+  <div class="input-card">
+    <h2>输入 Prompt，所有模型同时回答</h2>
+    <div class="input-row">
+      <textarea id="prompt" placeholder="例如：用简洁的语言解释量子纠缠，并举一个生活中的类比。">用简洁的语言解释量子纠缠，并举一个生活中的类比。</textarea>
+      <div class="btn-group">
+        <button class="btn-primary" id="sendBtn" onclick="sendAll()">▶ 发送</button>
+        <button class="btn-ghost" onclick="clearAll()">清空</button>
+      </div>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="footer">
+  Powered by <a href="https://ppio.com" target="_blank">PPIO</a> Sandbox · Generated by AI Agent
+</div>
+
+<script>
+const API_BASE = 'https://api.ppinfra.com/v3/openai';
+const API_KEY = '__PPIO_API_KEY__';
+const MODELS = [
+  { id: 'moonshotai/kimi-k2.5', display: 'Kimi K2.5', provider: 'Moonshot' },
+  { id: 'deepseek/deepseek-v3-0324', display: 'DeepSeek V3', provider: 'DeepSeek' },
+  { id: 'zai-org/glm-5', display: 'GLM-5', provider: 'Zhipu' }
+];
+
+function initCards() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  MODELS.forEach(m => {
+    grid.innerHTML += `
+    <div class="model-card" id="card-${CSS.escape(m.id)}">
+      <div class="card-head">
+        <div class="dot" id="dot-${CSS.escape(m.id)}"></div>
+        <div class="model-name">${m.display}</div>
+        <div class="model-tag">${m.provider}</div>
+        <div class="model-time" id="time-${CSS.escape(m.id)}"></div>
+      </div>
+      <div class="card-body" id="body-${CSS.escape(m.id)}">
+        <span class="placeholder">等待发送...</span>
+      </div>
+      <div class="card-foot">
+        <span id="chars-${CSS.escape(m.id)}">─</span>
+        <span id="ttft-${CSS.escape(m.id)}"></span>
+      </div>
+    </div>`;
+  });
+}
+
+function getEl(prefix, id) {
+  return document.getElementById(prefix + '-' + CSS.escape(id));
+}
+
+async function callModel(m, prompt) {
+  const bodyEl = getEl('body', m.id);
+  const dotEl = getEl('dot', m.id);
+  const timeEl = getEl('time', m.id);
+  const charEl = getEl('chars', m.id);
+  const ttftEl = getEl('ttft', m.id);
+  const card = document.getElementById('card-' + CSS.escape(m.id));
+
+  bodyEl.textContent = '';
+  dotEl.className = 'dot thinking';
+  card.classList.add('streaming');
+  const t0 = Date.now();
+  let firstToken = null, chars = 0;
+
+  try {
+    const res = await fetch(API_BASE + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + API_KEY },
+      body: JSON.stringify({
+        model: m.id,
+        messages: [{ role: 'user', content: prompt }],
+        stream: true, max_tokens: 1024
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const raw = line.slice(6).trim();
+        if (raw === '[DONE]') continue;
+        try {
+          const delta = JSON.parse(raw)?.choices?.[0]?.delta?.content || '';
+          if (delta) {
+            if (!firstToken) firstToken = Date.now();
+            chars += delta.length;
+            bodyEl.textContent += delta;
+            bodyEl.scrollTop = bodyEl.scrollHeight;
+            dotEl.className = 'dot ready';
+          }
+        } catch {}
+      }
+    }
+    const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+    const ttft = firstToken ? ((firstToken - t0) / 1000).toFixed(2) : '─';
+    timeEl.textContent = elapsed + 's';
+    charEl.textContent = '⌨ ' + chars + ' 字';
+    ttftEl.textContent = '⚡ TTFT ' + ttft + 's';
+  } catch (e) {
+    bodyEl.innerHTML = '<span style="color:#f87171">❌ ' + e.message + '</span>';
+    dotEl.className = 'dot';
+  }
+  card.classList.remove('streaming');
+}
+
+async function sendAll() {
+  const prompt = document.getElementById('prompt').value.trim();
+  if (!prompt) return;
+  document.getElementById('sendBtn').disabled = true;
+  MODELS.forEach(m => {
+    getEl('body', m.id).innerHTML = '<span class="placeholder">思考中...</span>';
+    getEl('dot', m.id).className = 'dot thinking';
+    getEl('time', m.id).textContent = '';
+    getEl('chars', m.id).textContent = '─';
+    getEl('ttft', m.id).textContent = '';
+  });
+  await Promise.allSettled(MODELS.map(m => callModel(m, prompt)));
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function clearAll() {
+  MODELS.forEach(m => {
+    getEl('body', m.id).innerHTML = '<span class="placeholder">等待发送...</span>';
+    getEl('dot', m.id).className = 'dot';
+    getEl('time', m.id).textContent = '';
+    getEl('chars', m.id).textContent = '─';
+    getEl('ttft', m.id).textContent = '';
+  });
+  document.getElementById('prompt').value = '';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initCards();
+  document.getElementById('prompt').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendAll();
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PPIO Sandbox · AI 应用生成演示</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+  background: #0a0d14;
+  color: #e1e4e8;
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+.header {
+  background: linear-gradient(135deg, #0f1320 0%, #131929 100%);
+  border-bottom: 1px solid #1e2536;
+  padding: 16px 28px;
+  display: flex; align-items: center; gap: 14px;
+}
+.logo {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, #5b6cf8, #a855f7);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.header-text h1 { font-size: 17px; font-weight: 700; color: #f0f6ff; }
+.header-text p  { font-size: 12px; color: #6b7a99; margin-top: 2px; }
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.badge {
+  font-size: 11px; padding: 4px 12px; border-radius: 20px;
+  background: rgba(91,108,248,.15); border: 1px solid rgba(91,108,248,.3);
+  color: #a5b4fc;
+}
+
+/* ── MAIN ── */
+.main { max-width: 1200px; margin: 0 auto; padding: 28px 24px; }
+
+/* ── SCENE SELECTION ── */
+.scene-card {
+  background: #0f1320;
+  border: 1px solid #1e2536;
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin-bottom: 24px;
+  transition: all .3s ease;
+}
+.scene-card.collapsed {
+  padding: 14px 24px;
+}
+.scene-card h2 {
+  font-size: 13px; font-weight: 600; color: #8892aa;
+  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 16px;
+}
+.scene-card.collapsed h2 { display: none; }
+
+/* Status bar (shown when collapsed) */
+.status-bar {
+  display: none; align-items: center; gap: 12px;
+}
+.scene-card.collapsed .status-bar { display: flex; }
+.scene-card.collapsed .scene-content { display: none; }
+.status-bar .status-text {
+  flex: 1; font-size: 14px; color: #a5b4fc; font-weight: 600;
+}
+.status-bar .status-text.completed { color: #4ade80; }
+.btn-reselect {
+  background: transparent; border: 1px solid #1e2536;
+  border-radius: 8px; padding: 6px 14px;
+  font-size: 12px; color: #6b7a99; cursor: pointer;
+  transition: all .2s; white-space: nowrap;
+}
+.btn-reselect:hover { border-color: #5b6cf8; color: #a5b4fc; }
+
+.scene-content {}
+.scene-chips {
+  display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
+}
+.scene-chip {
+  background: #111725; border: 1px solid #1e2536;
+  border-radius: 10px; padding: 10px 18px;
+  cursor: pointer; transition: all .2s;
+  display: flex; align-items: center; gap: 8px;
+}
+.scene-chip:hover { border-color: #5b6cf8; }
+.scene-chip.selected {
+  border-color: #5b6cf8; background: rgba(91,108,248,.12);
+}
+.scene-chip .chip-icon { font-size: 18px; }
+.scene-chip .chip-text {
+  font-size: 13px; color: #c5cde0; font-weight: 500;
+}
+.scene-chip.selected .chip-text { color: #e8edf8; }
+
+.custom-input-row {
+  display: flex; gap: 12px; align-items: stretch;
+}
+.custom-input-row input {
+  flex: 1; background: #080b12; border: 1px solid #1e2536;
+  border-radius: 10px; color: #dde3f0; font-size: 14px;
+  padding: 12px 16px; outline: none;
+  transition: border-color .2s;
+}
+.custom-input-row input:focus { border-color: #5b6cf8; }
+
+.btn-start {
+  background: linear-gradient(135deg, #5b6cf8, #a855f7);
+  color: #fff; border: none; border-radius: 10px;
+  padding: 12px 28px; font-size: 15px; font-weight: 700;
+  cursor: pointer; white-space: nowrap;
+  transition: opacity .2s; letter-spacing: .5px;
+}
+.btn-start:hover { opacity: .85; }
+.btn-start:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ── COMPARE COLUMNS ── */
+.compare-wrap {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+  margin-bottom: 28px;
+}
+@media (max-width: 768px) { .compare-wrap { grid-template-columns: 1fr; } }
+
+.col-panel {
+  border-radius: 14px; overflow: hidden;
+  border: 1px solid #1e2536;
+  display: flex; flex-direction: column;
+}
+.col-panel.traditional { border-color: rgba(248,113,113,.25); }
+.col-panel.sandbox     { border-color: rgba(74,222,128,.25); }
+
+.col-head {
+  padding: 14px 20px;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid;
+}
+.col-panel.traditional .col-head { background: #120c0c; border-color: rgba(248,113,113,.15); }
+.col-panel.sandbox     .col-head { background: #0c1510; border-color: rgba(74,222,128,.15); }
+.col-icon { font-size: 20px; }
+.col-title { font-size: 15px; font-weight: 700; }
+.col-panel.traditional .col-title { color: #f87171; }
+.col-panel.sandbox     .col-title { color: #4ade80; }
+
+.col-body {
+  flex: 1; padding: 18px 20px; background: #0a0d14;
+  min-height: 320px;
+}
+
+/* ── LEFT: Traditional Steps ── */
+.trad-step {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid #111825;
+}
+.trad-step:last-child { border-bottom: none; }
+.step-icon {
+  font-size: 18px; width: 28px; text-align: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.step-info { flex: 1; }
+.step-label { font-size: 14px; color: #c5cde0; font-weight: 500; }
+.step-time {
+  font-size: 12px; color: #5a6480; margin-top: 3px;
+  font-family: 'SF Mono', Consolas, monospace;
+}
+.step-time.counting { color: #f87171; font-weight: 600; }
+.step-time.done-time { color: #d29922; }
+
+/* ── RIGHT: Sandbox logs ── */
+.sandbox-timer {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px; margin-bottom: 14px;
+  background: #111725; border-radius: 10px;
+  border: 1px solid #1a3a2a;
+}
+.timer-label { font-size: 12px; color: #6b7a99; }
+.timer-val {
+  font-size: 26px; font-weight: 800; color: #4ade80;
+  font-family: 'SF Mono', Consolas, monospace;
+  letter-spacing: 2px;
+}
+.timer-val.running { animation: timerPulse 1s ease infinite; }
+@keyframes timerPulse { 0%,100%{opacity:1}50%{opacity:.7} }
+
+.log-area { min-height: 220px; }
+.log-line {
+  display: flex; gap: 10px; padding: 6px 0;
+  font-size: 13px; line-height: 1.6;
+  animation: fadeIn .3s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+.log-ts {
+  color: #4a5568; font-family: 'SF Mono', Consolas, monospace;
+  flex-shrink: 0; font-size: 12px; min-width: 50px;
+}
+.log-msg { color: #c5cde0; }
+.log-msg.success { color: #4ade80; font-weight: 600; }
+.log-msg.error { color: #f87171; font-weight: 600; }
+
+.log-placeholder {
+  color: #3a4258; font-style: italic; font-size: 13px;
+  padding: 20px 0;
+}
+
+/* ── FOOTER BARS ── */
+.col-foot {
+  padding: 14px 20px;
+  display: flex; align-items: center; gap: 10px;
+  border-top: 1px solid;
+}
+.col-panel.traditional .col-foot { background: #120c0c; border-color: rgba(248,113,113,.15); }
+.col-panel.sandbox     .col-foot { background: #0c1510; border-color: rgba(74,222,128,.15); }
+
+.foot-label { font-size: 12px; color: #6b7a99; }
+.foot-val { font-size: 20px; font-weight: 800; }
+.col-panel.traditional .foot-val { color: #f87171; }
+.col-panel.sandbox     .foot-val { color: #4ade80; }
+.foot-unit { font-size: 12px; color: #6b7a99; }
+
+.btn-link {
+  margin-left: auto;
+  padding: 8px 18px; border-radius: 8px;
+  font-size: 13px; font-weight: 600;
+  text-decoration: none; cursor: pointer;
+  border: none; transition: all .2s;
+}
+.btn-link-disabled {
+  background: #1e2536; color: #4a5568;
+  cursor: not-allowed;
+}
+.btn-link-active {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #fff; cursor: pointer;
+}
+.btn-link-active:hover { opacity: .85; }
+
+/* ── FOOTER ── */
+.footer { text-align: center; padding: 28px; font-size: 12px; color: #2e3852; }
+.footer a { color: #5b6cf8; text-decoration: none; }
+
+/* ── HIDDEN ── */
+.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">🚀</div>
+  <div class="header-text">
+    <h1>PPIO Sandbox · AI 应用生成演示</h1>
+    <p>描述需求 → AI 生成代码 → 自动部署上线 · 60 秒完成</p>
+  </div>
+  <div class="header-right">
+    <span class="badge">Live Demo</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- SCENE SELECTION -->
+  <div class="scene-card" id="sceneCard">
+    <h2>🎯 选择演示场景</h2>
+
+    <!-- Status bar (collapsed mode) -->
+    <div class="status-bar">
+      <span class="status-text" id="statusBarText">🚀 正在构建：</span>
+      <button class="btn-reselect" onclick="resetScene()">✏️ 修改</button>
+    </div>
+
+    <!-- Full content -->
+    <div class="scene-content">
+      <div class="scene-chips" id="sceneChips">
+        <div class="scene-chip" data-scene="AI 模型对比测试台，支持 Kimi K2.5、DeepSeek V3、GLM-5 三模型并排流式输出对比">
+          <span class="chip-icon">🤖</span>
+          <span class="chip-text">AI 模型对比</span>
+        </div>
+        <div class="scene-chip" data-scene="电商 AI 智能客服演示页，AI 自动回答商品咨询、退换货政策、订单查询等问题">
+          <span class="chip-icon">💬</span>
+          <span class="chip-text">AI 客服演示</span>
+        </div>
+        <div class="scene-chip" data-scene="AI 文档分析工具，支持粘贴合同、报告等文本，AI 自动提取关键条款、风险点和摘要">
+          <span class="chip-icon">📄</span>
+          <span class="chip-text">文档分析</span>
+        </div>
+        <div class="scene-chip" data-scene="AI 作文批改系统，学生输入作文后 AI 自动评分（内容、表达、结构、语法）并给出修改建议">
+          <span class="chip-icon">✍️</span>
+          <span class="chip-text">作文批改</span>
+        </div>
+      </div>
+
+      <div class="custom-input-row">
+        <input type="text" id="sceneInput" placeholder="或自定义场景：例如「为快手生成一个 AI 翻译助手」" />
+        <button class="btn-start" id="startBtn" onclick="startDemo()">▶ 开始构建</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARE COLUMNS -->
+  <div class="compare-wrap">
+
+    <!-- LEFT: Traditional -->
+    <div class="col-panel traditional">
+      <div class="col-head">
+        <span class="col-icon">😰</span>
+        <span class="col-title">传统方式</span>
+      </div>
+      <div class="col-body" id="tradBody">
+        <div class="log-placeholder">选择场景并点击「开始构建」查看对比</div>
+      </div>
+      <div class="col-foot">
+        <span class="foot-label">预计耗时</span>
+        <span class="foot-val" id="tradTotal">—</span>
+        <span class="foot-unit" id="tradUnit"></span>
+        <span class="btn-link btn-link-disabled" id="tradLink">获取链接</span>
+      </div>
+    </div>
+
+    <!-- RIGHT: Sandbox -->
+    <div class="col-panel sandbox">
+      <div class="col-head">
+        <span class="col-icon">🚀</span>
+        <span class="col-title">PPIO Sandbox</span>
+      </div>
+      <div class="col-body" id="sandBody">
+        <div class="sandbox-timer hidden" id="timerBox">
+          <span class="timer-label">⏱ 实时计时</span>
+          <span class="timer-val" id="timerVal">00:00</span>
+        </div>
+        <div class="log-area" id="logArea">
+          <div class="log-placeholder" id="logPlaceholder">选择场景并点击「开始构建」开始部署</div>
+        </div>
+      </div>
+      <div class="col-foot">
+        <span class="foot-label">实际耗时</span>
+        <span class="foot-val" id="sandTotal">—</span>
+        <span class="foot-unit" id="sandUnit"></span>
+        <a class="btn-link btn-link-disabled hidden" id="sandLink" target="_blank">🔗 立即访问</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer">
+  Powered by <a href="https://ppio.com" target="_blank">PPIO</a> ·
+  Deployed via <a href="https://novita.ai" target="_blank">Novita Sandbox</a> ·
+  AI 生成代码 → 自动部署，全程零人工
+</div>
+
+<script>
+// ── Scene Selection ──
+let selectedScene = '';
+
+document.querySelectorAll('.scene-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.scene-chip').forEach(c => c.classList.remove('selected'));
+    chip.classList.add('selected');
+    selectedScene = chip.dataset.scene;
+    document.getElementById('sceneInput').value = selectedScene;
+  });
+});
+
+document.getElementById('sceneInput').addEventListener('input', function() {
+  selectedScene = this.value.trim();
+  document.querySelectorAll('.scene-chip').forEach(c => c.classList.remove('selected'));
+});
+
+let _currentCustomer = '';
+let _currentSceneShort = '';
+
+function collapseScene(customerName, sceneName) {
+  _currentCustomer = customerName;
+  _currentSceneShort = sceneName;
+  const card = document.getElementById('sceneCard');
+  document.getElementById('statusBarText').textContent = '🚀 正在构建：' + customerName + ' × ' + sceneName;
+  document.getElementById('statusBarText').classList.remove('completed');
+  card.classList.add('collapsed');
+}
+
+function markSceneCompleted() {
+  const el = document.getElementById('statusBarText');
+  el.textContent = '✅ 已完成：' + _currentCustomer + ' × ' + _currentSceneShort;
+  el.classList.add('completed');
+}
+
+function resetScene() {
+  const card = document.getElementById('sceneCard');
+  card.classList.remove('collapsed');
+  // Re-enable start button
+  const btn = document.getElementById('startBtn');
+  btn.disabled = false;
+  btn.textContent = '▶ 开始构建';
+}
+
+// ── Traditional Steps Animation ──
+const STEPS = [
+  { label: "提交需求，等待排期",     duration: 800,  displayTime: null },
+  { label: "需求评审 & 排期",       duration: 1500, displayTime: "1天 6小时" },
+  { label: "研发开发 & 自测",       duration: 2000, displayTime: "2天 3小时" },
+  { label: "推 GitHub，等 CI/CD",  duration: 1200, displayTime: "30分钟" },
+  { label: "部署完成，链接就绪",     duration: 500,  displayTime: "3天 9小时" },
+];
+
+function startLeftAnimation() {
+  const body = document.getElementById('tradBody');
+  body.innerHTML = '';
+
+  STEPS.forEach((step, i) => {
+    const div = document.createElement('div');
+    div.className = 'trad-step';
+    div.id = 'trad-step-' + i;
+    div.innerHTML =
+      '<span class="step-icon" id="trad-icon-' + i + '">⏳</span>' +
+      '<div class="step-info">' +
+        '<div class="step-label">' + step.label + '</div>' +
+        '<div class="step-time" id="trad-time-' + i + '"></div>' +
+      '</div>';
+    body.appendChild(div);
+  });
+
+  let delay = 0;
+  STEPS.forEach((step, i) => {
+    setTimeout(() => {
+      const icon = document.getElementById('trad-icon-' + i);
+      const timeEl = document.getElementById('trad-time-' + i);
+      icon.textContent = '🔄';
+      if (step.displayTime) {
+        timeEl.className = 'step-time counting';
+        let count = 0;
+        const target = parseTimeToMinutes(step.displayTime);
+        const interval = setInterval(() => {
+          count += Math.random() * (target / 15);
+          if (count >= target) { count = target; clearInterval(interval); }
+          timeEl.textContent = minutesToDisplay(count);
+        }, 50);
+        timeEl._interval = interval;
+      }
+    }, delay);
+
+    delay += step.duration;
+    setTimeout(() => {
+      const icon = document.getElementById('trad-icon-' + i);
+      const timeEl = document.getElementById('trad-time-' + i);
+      icon.textContent = '✅';
+      if (timeEl._interval) clearInterval(timeEl._interval);
+      if (step.displayTime) {
+        timeEl.className = 'step-time done-time';
+        timeEl.textContent = step.displayTime;
+      }
+      if (i === STEPS.length - 1) {
+        document.getElementById('tradTotal').textContent = '3天 9小时';
+        document.getElementById('tradUnit').textContent = '';
+      }
+    }, delay);
+  });
+}
+
+function parseTimeToMinutes(s) {
+  let total = 0;
+  const d = s.match(/(\d+)天/), h = s.match(/(\d+)小时/), m = s.match(/(\d+)分/);
+  if (d) total += parseInt(d[1]) * 1440;
+  if (h) total += parseInt(h[1]) * 60;
+  if (m) total += parseInt(m[1]);
+  return total || 1;
+}
+
+function minutesToDisplay(m) {
+  if (m >= 1440) return Math.floor(m / 1440) + '天 ' + Math.floor((m % 1440) / 60) + '小时';
+  if (m >= 60) return Math.floor(m / 60) + '小时 ' + Math.floor(m % 60) + '分钟';
+  return Math.floor(m) + '分钟';
+}
+
+// ── Right Panel: SSE + Timer ──
+let timerInterval = null;
+let startTime = null;
+
+function startTimer() {
+  startTime = Date.now();
+  document.getElementById('timerBox').classList.remove('hidden');
+  document.getElementById('timerVal').classList.add('running');
+  timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
+    const ss = String(elapsed % 60).padStart(2, '0');
+    document.getElementById('timerVal').textContent = mm + ':' + ss;
+  }, 200);
+}
+
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  document.getElementById('timerVal').classList.remove('running');
+}
+
+function formatTime(seconds) {
+  return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+function appendLog(timeSec, msg) {
+  const area = document.getElementById('logArea');
+  const placeholder = document.getElementById('logPlaceholder');
+  if (placeholder) placeholder.remove();
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  const isSuccess = msg.startsWith('✓') || msg.includes('成功');
+  line.innerHTML =
+    '<span class="log-ts">[' + formatTime(timeSec) + ']</span>' +
+    '<span class="log-msg' + (isSuccess ? ' success' : '') + '">' + escapeHtml(msg) + '</span>';
+  area.appendChild(line);
+  area.scrollTop = area.scrollHeight;
+}
+
+function showSuccessURL(url) {
+  stopTimer();
+  markSceneCompleted();
+  const elapsed = startTime ? Math.floor((Date.now() - startTime) / 1000) : 0;
+  document.getElementById('sandTotal').textContent = '' + elapsed;
+  document.getElementById('sandUnit').textContent = '秒 🎉';
+  const link = document.getElementById('sandLink');
+  link.classList.remove('hidden', 'btn-link-disabled');
+  link.classList.add('btn-link-active');
+  link.href = url;
+  link.textContent = '🔗 立即访问';
+
+  const area = document.getElementById('logArea');
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML =
+    '<span class="log-ts">[' + formatTime(elapsed) + ']</span>' +
+    '<span class="log-msg success">✅ 部署完成！点击右下角按钮访问</span>';
+  area.appendChild(line);
+}
+
+function showError(msg) {
+  stopTimer();
+  const area = document.getElementById('logArea');
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML =
+    '<span class="log-ts">[err]</span>' +
+    '<span class="log-msg error">❌ ' + escapeHtml(msg) + '</span>';
+  area.appendChild(line);
+  // Re-enable button
+  const btn = document.getElementById('startBtn');
+  btn.disabled = false;
+  btn.textContent = '▶ 开始构建';
+}
+
+function escapeHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+function startRightStream(jobId) {
+  const logPlaceholder = document.getElementById('logPlaceholder');
+  if (logPlaceholder) logPlaceholder.textContent = '连接中...';
+  startTimer();
+
+  const source = new EventSource('/ppio-live/demo/stream/' + jobId);
+  source.onmessage = function(e) {
+    const data = JSON.parse(e.data);
+    if (data.type === 'log') {
+      appendLog(data.time, data.msg);
+    } else if (data.type === 'done') {
+      showSuccessURL(data.url);
+      source.close();
+    } else if (data.type === 'error') {
+      showError(data.msg);
+      source.close();
+    }
+  };
+  source.onerror = function() {};
+}
+
+// ── Start Demo ──
+async function startDemo() {
+  const scene = document.getElementById('sceneInput').value.trim() || selectedScene;
+  if (!scene) {
+    alert('请选择一个场景或输入自定义场景描述');
+    return;
+  }
+
+  const customer = scene.replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '').slice(0, 10) || 'Demo';
+
+  // Disable button
+  const btn = document.getElementById('startBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ 构建中...';
+
+  // Extract a friendly customer name
+  const m = scene.match(/为(.{1,10}?)生成/);
+  const displayCustomer = m ? m[1] : customer;
+  const shortScene = scene.length > 20 ? scene.slice(0, 20) + '...' : scene;
+  collapseScene(displayCustomer, shortScene);
+
+  // Reset right panel
+  document.getElementById('logArea').innerHTML = '<div class="log-placeholder" id="logPlaceholder">连接中...</div>';
+  document.getElementById('sandTotal').textContent = '—';
+  document.getElementById('sandUnit').textContent = '';
+  document.getElementById('sandLink').classList.add('hidden');
+  document.getElementById('timerBox').classList.add('hidden');
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+
+  try {
+    const res = await fetch('/ppio-live/demo/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer: customer,
+        scene: scene,
+        models: ['moonshotai/kimi-k2.5', 'deepseek/deepseek-v3-0324', 'zai-org/glm-5']
+      })
+    });
+    const data = await res.json();
+
+    startLeftAnimation();
+    startRightStream(data.jobId);
+  } catch (e) {
+    alert('请求失败: ' + e.message);
+    btn.disabled = false;
+    btn.textContent = '▶ 开始构建';
+    resetScene();
+  }
+}
+</script>
+</body>
+</html>

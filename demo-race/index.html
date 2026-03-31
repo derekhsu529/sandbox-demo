@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PPIO Sandbox · AI 应用部署演示</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0d14;--text:#f0f6ff;--text-dim:#8892a4;--accent-blue:#5b6cf8;--accent-purple:#a855f7;--red:#ef4444;--orange:#f97316;--green:#4ade80;--log-bg:#060a0f;--card-bg:#111827;--border:#1e293b;--mono:'SF Mono','Fira Code',Consolas,'Courier New',monospace}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;line-height:1.6;min-height:100vh}
+.header{text-align:center;padding:48px 24px 32px;background:linear-gradient(180deg,rgba(91,108,248,.08) 0%,transparent 100%)}
+.header h1{font-size:clamp(1.5rem,4vw,2.2rem);font-weight:700;background:linear-gradient(135deg,var(--accent-blue),var(--accent-purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px}
+.header p{color:var(--text-dim);font-size:clamp(.9rem,2vw,1.1rem)}
+.race-container{max-width:1200px;margin:0 auto;padding:0 24px 48px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:768px){.race-container{grid-template-columns:1fr}}
+.column{border-radius:16px;padding:28px;border:1px solid var(--border);display:flex;flex-direction:column;min-height:520px}
+.col-left{background:linear-gradient(160deg,rgba(239,68,68,.06) 0%,var(--card-bg) 40%);border-color:rgba(239,68,68,.2)}
+.col-right{background:linear-gradient(160deg,rgba(74,222,128,.06) 0%,var(--card-bg) 40%);border-color:rgba(74,222,128,.2)}
+.col-title{font-size:1.2rem;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.col-left .col-title{color:var(--red)}.col-right .col-title{color:var(--green)}
+.timer-block{text-align:center;padding:16px;border-radius:12px;margin-bottom:20px}
+.col-left .timer-block{background:rgba(239,68,68,.08)}.col-right .timer-block{background:rgba(74,222,128,.08)}
+.timer-label{font-size:.8rem;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:4px}
+.timer-value{font-size:2rem;font-weight:800;font-family:var(--mono)}
+.col-left .timer-value{color:var(--orange)}.col-right .timer-value{color:var(--green)}
+.col-right .timer-value.done{color:#22c55e;text-shadow:0 0 20px rgba(34,197,94,.4)}
+.steps{flex:1}
+.step{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.95rem}
+.step-icon{font-size:1.2rem;width:28px;text-align:center;flex-shrink:0}
+.step-icon.spinning{animation:spin 1s linear infinite}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.step-text{color:var(--text-dim)}.step.active .step-text{color:var(--text)}
+.left-bottom{margin-top:auto;padding-top:20px}
+.btn-disabled{display:block;width:100%;padding:14px;border-radius:10px;background:#1e293b;border:1px solid #334155;color:#475569;font-size:.95rem;cursor:not-allowed;text-align:center;margin-bottom:8px}
+.wait-msg{text-align:center;color:var(--orange);font-size:.85rem;opacity:.8}
+.log-area{flex:1;background:var(--log-bg);border-radius:10px;padding:16px;font-family:var(--mono);font-size:.85rem;color:var(--green);overflow-y:auto;max-height:300px;border:1px solid rgba(74,222,128,.1)}
+.log-line{padding:3px 0;opacity:0;animation:logIn .3s ease forwards}
+@keyframes logIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.log-line .time{color:#64748b}.log-line.success{color:#22c55e;font-weight:600}
+.url-card-wrapper{margin-top:16px;opacity:0;transform:scale(.9);transition:all .6s cubic-bezier(.16,1,.3,1);pointer-events:none}
+.url-card-wrapper.show{opacity:1;transform:scale(1);pointer-events:auto}
+.url-card{background:rgba(74,222,128,.08);border:2px solid var(--green);border-radius:12px;padding:20px;text-align:center;box-shadow:0 0 30px rgba(74,222,128,.15)}
+.url-card .emoji{font-size:1.8rem;margin-bottom:8px}
+.url-card a{display:inline-block;padding:12px 32px;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-weight:700;border-radius:8px;text-decoration:none;font-size:1rem;margin:8px 0;transition:transform .2s,box-shadow .2s}
+.url-card a:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(34,197,94,.4)}
+.url-card .url-text{font-family:var(--mono);font-size:.72rem;color:var(--text-dim);word-break:break-all;margin-top:4px}
+.actual-time{margin-top:12px;font-size:1.1rem;font-weight:700;color:var(--green)}
+.comparison{max-width:1200px;margin:0 auto 48px;padding:0 24px;opacity:0;transform:translateY(20px);transition:all .8s ease}
+.comparison.show{opacity:1;transform:translateY(0)}
+.comparison-inner{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:36px;display:grid;grid-template-columns:1fr auto 1fr;gap:24px;align-items:center}
+@media(max-width:768px){.comparison-inner{grid-template-columns:1fr;text-align:center}}
+.comp-side{text-align:center}.comp-side .comp-label{font-size:.85rem;color:var(--text-dim);margin-bottom:6px}
+.comp-side .comp-value{font-size:2rem;font-weight:800}
+.comp-side.left .comp-value{color:var(--red)}.comp-side.right .comp-value{color:var(--green)}
+.comparison-vs{font-size:1.5rem;font-weight:800;color:var(--text-dim)}
+.comp-rows{margin-top:20px}
+.comp-row{display:grid;grid-template-columns:1fr auto 1fr;gap:24px;align-items:center;padding:12px 0;border-top:1px solid var(--border)}
+@media(max-width:768px){.comp-row{grid-template-columns:1fr;gap:4px}}
+.comp-item{text-align:center;font-size:.95rem}.comp-item.red{color:var(--red)}.comp-item.green{color:var(--green)}.comp-item.dim{color:var(--text-dim)}
+.model-section{max-width:1200px;margin:0 auto 64px;padding:0 24px;opacity:0;transform:translateY(20px);transition:all .8s ease .3s}
+.model-section.show{opacity:1;transform:translateY(0)}
+.model-section-title{text-align:center;margin-bottom:32px}
+.model-section-title h2{font-size:clamp(1.1rem,3vw,1.5rem);font-weight:700;margin-bottom:8px}
+.model-section-title p{color:var(--text-dim);font-size:.95rem}
+.chat-input-area{display:flex;gap:12px;margin-bottom:24px;max-width:700px;margin-left:auto;margin-right:auto}
+.chat-input-area input{flex:1;padding:14px 18px;border-radius:12px;border:1px solid var(--border);background:var(--card-bg);color:var(--text);font-size:1rem;outline:none;transition:border-color .2s}
+.chat-input-area input:focus{border-color:var(--accent-blue)}
+.chat-input-area input::placeholder{color:#475569}
+.btn-send{padding:14px 28px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--accent-blue),var(--accent-purple));color:#fff;font-weight:700;font-size:1rem;cursor:pointer;transition:transform .2s,box-shadow .2s;white-space:nowrap}
+.btn-send:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(91,108,248,.4)}
+.btn-send:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.model-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:768px){.model-cards{grid-template-columns:1fr}}
+.model-card{background:var(--card-bg);border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.model-card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.model-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.model-card:nth-child(1) .model-dot{background:#f59e0b}
+.model-card:nth-child(2) .model-dot{background:#3b82f6}
+.model-card:nth-child(3) .model-dot{background:#8b5cf6}
+.model-name{font-weight:600;font-size:.95rem}.model-id{font-family:var(--mono);font-size:.7rem;color:var(--text-dim)}
+.model-card-body{padding:16px 20px;flex:1;min-height:150px;max-height:300px;overflow-y:auto;font-size:.9rem;line-height:1.7;color:var(--text-dim);white-space:pre-wrap;word-break:break-word}
+.model-card-body.streaming{color:var(--text)}
+.cursor-blink{display:inline-block;width:2px;height:1em;background:var(--accent-blue);animation:blink .8s step-end infinite;vertical-align:text-bottom;margin-left:2px}
+@keyframes blink{50%{opacity:0}}
+.model-card-footer{padding:10px 20px;border-top:1px solid var(--border);font-family:var(--mono);font-size:.75rem;color:var(--text-dim);display:flex;justify-content:space-between}
+
+.value-explain{max-width:1200px;margin:0 auto 32px;padding:0 24px}
+.value-explain-inner{background:linear-gradient(135deg,rgba(91,108,248,.08),rgba(168,85,247,.05));border:1px solid rgba(91,108,248,.2);border-radius:16px;padding:32px}
+.ve-title{font-size:1.1rem;font-weight:700;color:#a5b4fc;margin-bottom:20px;text-align:center}
+.ve-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.ve-card{background:rgba(15,19,32,.8);border:1px solid #1e2536;border-radius:12px;padding:18px}
+.ve-icon{font-size:1.8rem;margin-bottom:8px}
+.ve-heading{font-size:.95rem;font-weight:700;color:#e1e4e8;margin-bottom:6px}
+.ve-text{font-size:.85rem;color:#8892a4;line-height:1.6}
+.footer{text-align:center;padding:32px;color:#334155;font-size:.8rem}
+
+.scene-picker{max-width:1200px;margin:0 auto 28px;padding:0 24px}
+.scene-title{font-size:.95rem;color:var(--text-dim);margin-bottom:12px;font-weight:500}
+.scene-chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.chip{background:#111827;border:1px solid var(--border);border-radius:20px;padding:8px 16px;color:var(--text-dim);font-size:.875rem;cursor:pointer;transition:all .2s}
+.chip:hover{border-color:var(--accent-blue);color:var(--text)}
+.chip.active{background:rgba(91,108,248,.15);border-color:var(--accent-blue);color:#a5b4fc}
+.scene-input-row{display:flex;gap:12px}
+.scene-input-row input{flex:1;padding:12px 18px;border-radius:10px;border:1px solid var(--border);background:#111827;color:var(--text);font-size:.95rem;outline:none;transition:border-color .2s}
+.scene-input-row input:focus{border-color:var(--accent-blue)}
+.scene-input-row input::placeholder{color:#475569}
+.btn-start{padding:12px 28px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent-blue),var(--accent-purple));color:#fff;font-weight:700;font-size:.95rem;cursor:pointer;white-space:nowrap;transition:transform .2s,box-shadow .2s}
+.btn-start:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(91,108,248,.4)}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#1e293b;border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>PPIO Sandbox · AI Agent 部署演示</h1>
+  <p>同样是 AI 生成完代码，到 URL 上线，差距有多大？</p>
+</div>
+
+<div class="scene-picker" id="scenePicker">
+  <div class="scene-title">选择演示场景，或自己描述需求：</div>
+  <div class="scene-chips">
+    <button class="chip" onclick="setScene(this, '为快手生成一个 AI 模型对比测试页，支持 Kimi、DeepSeek、GLM 三个模型并排测试')">🎬 模型测试台（快手）</button>
+    <button class="chip" onclick="setScene(this, '为电商客户生成一个 AI 客服演示页，展示 AI 自动回复商品咨询的效果')">🛍️ AI 客服演示（电商）</button>
+    <button class="chip" onclick="setScene(this, '为金融客户生成一个 AI 文档分析演示页，支持上传合同、自动提取关键条款')">📄 文档分析演示（金融）</button>
+    <button class="chip" onclick="setScene(this, '为教育客户生成一个 AI 作文批改演示页，学生输入作文，AI 自动给出评分和修改建议')">📚 AI 作文批改（教育）</button>
+  </div>
+  <div class="scene-input-row">
+    <input type="text" id="sceneInput" placeholder="或自己描述：你想生成什么样的 Demo 页面？" />
+    <button class="btn-start" id="btnStart" onclick="startRace()">▶ 开始演示</button>
+  </div>
+</div>
+
+<div class="race-container" id="raceContainer" style="display:none">
+  <!-- Left: Traditional -->
+  <div class="column col-left">
+    <div class="col-title">❌ 传统 CI/CD 流水线</div>
+    <div class="timer-block">
+      <div class="timer-label">构建耗时</div>
+      <div class="timer-value" id="leftTimer">0 分钟</div>
+    </div>
+    <div class="steps">
+      <div class="step" id="step1"><div class="step-icon" id="icon1">⏳</div><div class="step-text">推送代码到 GitHub</div></div>
+      <div class="step" id="step2"><div class="step-icon" id="icon2">⏳</div><div class="step-text">CI/CD 流水线触发，等待构建</div></div>
+      <div class="step" id="step3"><div class="step-icon" id="icon3">⏳</div><div class="step-text">Docker 镜像构建 &amp; 推送 Registry</div></div>
+      <div class="step" id="step4"><div class="step-icon" id="icon4">⏳</div><div class="step-text">配置环境变量，手动触发部署</div></div>
+      <div class="step" id="step5"><div class="step-icon" id="icon5">⏳</div><div class="step-text">健康检查 &amp; 验证上线</div></div>
+    </div>
+    <div class="left-bottom">
+      <div class="btn-disabled">🔗 获取链接</div>
+      <div class="wait-msg" id="waitMsg">CI/CD 排队中，预计还需 28 分钟...</div>
+    </div>
+  </div>
+
+  <!-- Right: Sandbox -->
+  <div class="column col-right">
+    <div class="col-title">✅ PPIO Sandbox</div>
+    <div class="timer-block">
+      <div class="timer-label">实时耗时</div>
+      <div class="timer-value" id="rightTimer">00:00</div>
+    </div>
+    <div class="log-area" id="logArea">
+      <div class="log-line" style="opacity:1"><span class="time">[00:00]</span> ⏳ 准备就绪，开始部署...</div>
+    </div>
+    <div class="url-card-wrapper" id="urlCard">
+      <div class="url-card">
+        <div class="emoji">🚀</div>
+        <a href="https://358b5dc2-5dd9-44da-9a00-df76dd8164df.us-va-1.aah.novita.ai" target="_blank">立即访问</a>
+        <div class="url-text">https://358b5dc2-5dd9-44da-9a00-df76dd8164df.us-va-1.aah.novita.ai</div>
+      </div>
+      <div class="actual-time">实际耗时: <span id="finalTime">43</span> 秒</div>
+    </div>
+  </div>
+</div>
+
+<div class="comparison" id="comparison" style="display:none">
+  <div class="comparison-inner">
+    <div class="comp-side left"><div class="comp-label">传统 CI/CD 流水线</div><div class="comp-value">45 分钟</div></div>
+    <div class="comparison-vs">vs</div>
+    <div class="comp-side right"><div class="comp-label">PPIO Sandbox</div><div class="comp-value">43 秒</div></div>
+  </div>
+  <div class="comp-rows">
+    <div class="comp-row"><div class="comp-item red">需要 CI/CD Pipeline：是</div><div class="comp-item dim">vs</div><div class="comp-item green">需要 CI/CD Pipeline：否</div></div>
+    <div class="comp-row"><div class="comp-item red">失败需人工介入：是</div><div class="comp-item dim">vs</div><div class="comp-item green">Agent 自动重试：是</div></div>
+  </div>
+</div>
+
+<div class="value-explain" id="valueExplain" style="display:none;opacity:0;transform:translateY(20px);transition:all .8s ease .5s">
+  <div class="value-explain-inner">
+    <div class="ve-title">💡 刚才发生了什么？</div>
+    <div class="ve-grid">
+      <div class="ve-card">
+        <div class="ve-icon">🤖</div>
+        <div class="ve-heading">AI 写了代码</div>
+        <div class="ve-text">你描述了需求，AI Agent 直接生成了一个完整的网页——不是模板，是根据你的需求即兴写的代码。</div>
+      </div>
+      <div class="ve-card">
+        <div class="ve-icon">📦</div>
+        <div class="ve-heading">自动打包上线</div>
+        <div class="ve-text">代码写完，PPIO Sandbox 自动把它打包成 Docker 容器、构建、部署——全程零人工操作，你没有按任何按钮。</div>
+      </div>
+      <div class="ve-card">
+        <div class="ve-icon">🔗</div>
+        <div class="ve-heading">60 秒拿到链接</div>
+        <div class="ve-text">传统方式你要等研发排期、等 CI/CD 构建，快的话 45 分钟，慢的话几天。Sandbox 让这个时间变成了 60 秒。</div>
+      </div>
+      <div class="ve-card">
+        <div class="ve-icon">♾️</div>
+        <div class="ve-heading">可以无限次</div>
+        <div class="ve-text">每次都是新的。给不同客户生成不同的定制页面，Agent 自动跑，不需要研发介入，成本几乎为零。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="model-section" id="modelSection" style="display:none">
+  <div class="model-section-title">
+    <h2>这个页面就是 AI Agent 生成并部署的 ↑</h2>
+    <p>现在来测试一下这些模型</p>
+  </div>
+  <div class="chat-input-area">
+    <input type="text" id="chatInput" placeholder="输入你的问题，三个模型同时回答..." />
+    <button class="btn-send" id="btnSend" onclick="sendChat()">发送</button>
+  </div>
+  <div class="model-cards" id="modelCards">
+    <div class="model-card"><div class="model-card-header"><div class="model-dot"></div><div><div class="model-name">Kimi K2.5</div><div class="model-id">moonshotai/kimi-k2.5</div></div></div><div class="model-card-body" id="m0">等待输入...</div><div class="model-card-footer"><span id="s0">就绪</span><span id="t0"></span></div></div>
+    <div class="model-card"><div class="model-card-header"><div class="model-dot"></div><div><div class="model-name">DeepSeek V3</div><div class="model-id">deepseek/deepseek-v3-0324</div></div></div><div class="model-card-body" id="m1">等待输入...</div><div class="model-card-footer"><span id="s1">就绪</span><span id="t1"></span></div></div>
+    <div class="model-card"><div class="model-card-header"><div class="model-dot"></div><div><div class="model-name">GLM-5</div><div class="model-id">zai-org/glm-5</div></div></div><div class="model-card-body" id="m2">等待输入...</div><div class="model-card-footer"><span id="s2">就绪</span><span id="t2"></span></div></div>
+  </div>
+</div>
+
+<div class="footer">Powered by PPIO · Built with AI Agent in seconds, not days</div>
+
+<script>
+// ═══ CONFIG ═══
+const DEPLOY_LOG=[
+  {t:2,msg:"✓ Sandbox 环境初始化完成"},
+  {t:5,msg:"✓ AI 生成定制化代码（index.html 18.2KB）"},
+  {t:8,msg:"✓ 文件上传到 Sandbox /app/"},
+  {t:11,msg:"→ Docker 镜像构建中..."},
+  {t:14,msg:"  正在拉取 nginx:alpine..."},
+  {t:22,msg:"  正在安装依赖..."},
+  {t:35,msg:"  构建完成，启动容器..."},
+  {t:41,msg:"✓ 容器启动成功，健康检查通过"},
+  {t:43,msg:"✅ 部署完成！"}
+];
+const TOTAL_TIME=43;
+const DEMO_URL="https://358b5dc2-5dd9-44da-9a00-df76dd8164df.us-va-1.aah.novita.ai";
+const PPIO_API_KEY='sk_lWCui0zR5AOouq4NTeGL9MqifAzQ4Sr5F4PqPHaGQTo';
+const PPIO_BASE='https://api.ppinfra.com/v3/openai';
+const MODELS=[
+  {id:'moonshotai/kimi-k2.5',name:'Kimi K2.5'},
+  {id:'deepseek/deepseek-v3-0324',name:'DeepSeek V3'},
+  {id:'zai-org/glm-5',name:'GLM-5'}
+];
+
+// ═══ LEFT TIMER KEYFRAMES ═══
+const LEFT_KF=[
+  [0,"0 秒"],[8,"30 秒"],[20,"1 分钟"],[40,"3 分钟"],[65,"6 分钟"],
+  [90,"10 分钟"],[115,"15 分钟"],[145,"20 分钟"],[175,"25 分钟"],[205,"30 分钟"],
+  [235,"35 分钟"],[260,"40 分钟"],[280,"43 分钟"],[300,"45 分钟"]
+];
+
+// ═══ ELEMENTS ═══
+const $=id=>document.getElementById(id);
+const leftTimer=$('leftTimer'),rightTimer=$('rightTimer'),logArea=$('logArea');
+const urlCard=$('urlCard'),comparison=$('comparison'),modelSection=$('modelSection');
+
+// ═══ HELPERS ═══
+function fmt(s){const m=Math.floor(s/60),sec=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function addLog(t,msg){
+  const d=document.createElement('div');
+  d.className='log-line'+(msg.startsWith('✅')?' success':'');
+  d.innerHTML='<span class="time">['+fmt(t)+']</span> '+esc(msg);
+  logArea.appendChild(d);
+  logArea.scrollTop=logArea.scrollHeight;
+}
+
+// ═══ RACE ANIMATION ═══
+let startTs=null,finished=false,logIdx=0,leftKfIdx=0;
+let lastSec=-1;
+
+function tick(now){
+  if(!startTs)startTs=now;
+  const el=(now-startTs)/1000;
+
+  // ── Left timer ──
+  while(leftKfIdx<LEFT_KF.length && el>=LEFT_KF[leftKfIdx][0]){
+    leftTimer.textContent=LEFT_KF[leftKfIdx][1];
+    leftKfIdx++;
+  }
+
+  // ── Left steps ──
+  if(el>=0){$('icon1').textContent='🔄';$('icon1').classList.add('spinning');$('step1').classList.add('active');}
+  if(el>=18){$('icon1').textContent='✅';$('icon1').classList.remove('spinning');$('icon2').textContent='🔄';$('icon2').classList.add('spinning');$('step2').classList.add('active');}
+  if(el>=80){$('icon3').textContent='🔄';$('icon3').classList.add('spinning');$('step3').classList.add('active');}
+  if(el>=160){$('icon4').textContent='🔄';$('icon4').classList.add('spinning');$('step4').classList.add('active');}
+  if(el>=240){$('icon5').textContent='🔄';$('icon5').classList.add('spinning');$('step5').classList.add('active');}
+
+  // ── Right timer ──
+  const sec=Math.min(Math.floor(el),TOTAL_TIME);
+  if(sec!==lastSec){
+    lastSec=sec;
+    if(!finished)rightTimer.textContent=fmt(sec);
+  }
+
+  // ── Deploy logs ──
+  while(logIdx<DEPLOY_LOG.length && el>=DEPLOY_LOG[logIdx].t){
+    addLog(DEPLOY_LOG[logIdx].t,DEPLOY_LOG[logIdx].msg);
+    logIdx++;
+  }
+
+  // ── Finish ──
+  if(el>=TOTAL_TIME&&!finished){
+    finished=true;
+    rightTimer.textContent=fmt(TOTAL_TIME);
+    rightTimer.classList.add('done');
+    urlCard.classList.add('show');
+    setTimeout(()=>{comparison.style.display='';comparison.classList.add('show');const ve=document.getElementById('valueExplain');ve.style.display='';setTimeout(()=>{ve.style.opacity='1';ve.style.transform='translateY(0)';},50);},400);
+    setTimeout(()=>{modelSection.style.display='';modelSection.classList.add('show');},800);
+    return;
+  }
+  if(!finished)requestAnimationFrame(tick);
+}
+
+// NOT auto-start — wait for user to click
+function startRace(){
+  const input=document.getElementById('sceneInput');
+  const scene=input.value.trim();
+  if(!scene){alert('请先选择或输入演示场景');return;}
+  // 更新右栏标题显示场景
+  document.querySelector('.col-right .col-title').textContent='✅ PPIO Sandbox';
+  // 显示赛道
+  document.getElementById('scenePicker').style.display='none';
+  document.getElementById('raceContainer').style.display='';
+  // 重置状态
+  startTs=null;finished=false;logIdx=0;leftKfIdx=0;lastSec=-1;
+  document.getElementById('logArea').innerHTML='<div class="log-line" style="opacity:1"><span class="time">[00:00]</span> ⏳ 准备就绪，开始部署...</div>';
+  document.getElementById('urlCard').classList.remove('show');
+  requestAnimationFrame(tick);
+}
+
+function setScene(btn,text){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('sceneInput').value=text;
+}
+
+// ═══ WAIT MSG update ═══
+const waitMsgs=["CI/CD 构建中，已耗时 38 分钟...","镜像推送到 Registry，还需约 5 分钟...","等待容器调度 & 健康检查...","部署中，预计还需 3 分钟..."];
+let wmIdx=0;
+setInterval(()=>{
+  if(!finished){$('waitMsg').textContent=waitMsgs[wmIdx%waitMsgs.length];wmIdx++;}
+},3000);
+
+// ═══ MODEL CHAT ═══
+let chatBusy=false;
+
+$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey)sendChat();});
+
+async function sendChat(){
+  const input=$('chatInput');
+  const q=input.value.trim();
+  if(!q||chatBusy)return;
+  chatBusy=true;
+  $('btnSend').disabled=true;
+  input.value='';
+
+  // Clear bodies
+  MODELS.forEach((_,i)=>{
+    $('m'+i).textContent='';
+    $('m'+i).classList.add('streaming');
+    $('s'+i).textContent='请求中...';
+    $('t'+i).textContent='';
+  });
+
+  // Fire all 3 in parallel
+  const promises=MODELS.map((model,i)=>streamModel(model.id,q,i));
+  await Promise.allSettled(promises);
+  chatBusy=false;
+  $('btnSend').disabled=false;
+}
+
+async function streamModel(modelId,prompt,idx){
+  const body=$('m'+idx),status=$('s'+idx),tokens=$('t'+idx);
+  const startT=performance.now();
+  let text='',tokenCount=0,firstToken=true;
+
+  try{
+    const res=await fetch(PPIO_BASE+'/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+PPIO_API_KEY},
+      body:JSON.stringify({model:modelId,messages:[{role:'user',content:prompt}],stream:true,max_tokens:1024})
+    });
+
+    if(!res.ok){
+      const err=await res.text();
+      body.textContent='❌ 错误: '+res.status+' '+err.slice(0,200);
+      body.classList.remove('streaming');
+      status.textContent='失败';
+      return;
+    }
+
+    const reader=res.body.getReader();
+    const decoder=new TextDecoder();
+    let buf='';
+
+    while(true){
+      const{done,value}=await reader.read();
+      if(done)break;
+      buf+=decoder.decode(value,{stream:true});
+      const lines=buf.split('\n');
+      buf=lines.pop()||'';
+
+      for(const line of lines){
+        const trimmed=line.trim();
+        if(!trimmed||!trimmed.startsWith('data:'))continue;
+        const data=trimmed.slice(5).trim();
+        if(data==='[DONE]')continue;
+        try{
+          const j=JSON.parse(data);
+          const delta=j.choices&&j.choices[0]&&j.choices[0].delta;
+          if(delta&&delta.content){
+            if(firstToken){
+              firstToken=false;
+              const ttft=((performance.now()-startT)/1000).toFixed(2);
+              status.textContent='TTFT: '+ttft+'s';
+            }
+            text+=delta.content;
+            tokenCount++;
+            body.textContent=text;
+            body.scrollTop=body.scrollHeight;
+          }
+        }catch(e){}
+      }
+    }
+    const total=((performance.now()-startT)/1000).toFixed(1);
+    status.textContent='完成 ('+total+'s)';
+    tokens.textContent='~'+tokenCount+' tokens';
+  }catch(e){
+    body.textContent='❌ 网络错误: '+e.message;
+    status.textContent='失败';
+  }
+  body.classList.remove('streaming');
+}
+</script>
+</body>
+</html>

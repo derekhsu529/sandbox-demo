@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__SCENE_NAME__ · AI 作文批改</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+  background: #0a0d14; color: #e1e4e8; min-height: 100vh;
+}
+.header {
+  background: linear-gradient(135deg, #0f1320 0%, #131929 100%);
+  border-bottom: 1px solid #1e2536;
+  padding: 14px 28px;
+  display: flex; align-items: center; gap: 14px;
+}
+.logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, #5b6cf8, #a855f7);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.header-text h1 { font-size: 15px; font-weight: 700; color: #f0f6ff; }
+.header-text p  { font-size: 12px; color: #6b7a99; margin-top: 1px; }
+.badge {
+  margin-left: auto;
+  font-size: 11px; padding: 3px 10px; border-radius: 20px;
+  background: rgba(91,108,248,.15); border: 1px solid rgba(91,108,248,.3);
+  color: #a5b4fc;
+}
+.main { max-width: 1100px; margin: 0 auto; padding: 28px 24px; }
+
+.config-bar {
+  display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+  background: #0f1320; border: 1px solid #1e2536;
+  border-radius: 14px; padding: 16px 20px; margin-bottom: 20px;
+}
+.config-label { font-size: 12px; color: #6b7a99; font-weight: 600; }
+.config-select {
+  background: #080b12; border: 1px solid #1e2536;
+  border-radius: 8px; color: #dde3f0; font-size: 13px;
+  padding: 8px 12px; outline: none;
+}
+.config-select:focus { border-color: #5b6cf8; }
+
+.layout {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+}
+@media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
+
+.panel {
+  background: #0f1320; border: 1px solid #1e2536;
+  border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.panel-head {
+  padding: 13px 18px; border-bottom: 1px solid #1e2536;
+  background: #111725;
+  display: flex; align-items: center; gap: 10px;
+}
+.panel-head h3 { font-size: 13px; font-weight: 600; color: #8892aa; text-transform: uppercase; letter-spacing: .5px; }
+.panel-head .icon { font-size: 16px; }
+.panel-body { padding: 18px; flex: 1; }
+
+textarea#essayInput {
+  width: 100%; background: #080b12; border: 1px solid #1e2536;
+  border-radius: 10px; color: #dde3f0; font-size: 14px;
+  padding: 14px 16px; resize: none; height: 360px; outline: none;
+  font-family: inherit; line-height: 1.8; transition: border-color .2s;
+}
+textarea#essayInput:focus { border-color: #5b6cf8; }
+
+.char-count {
+  text-align: right; font-size: 12px; color: #4a5568; margin-top: 8px;
+}
+.btn-row { display: flex; gap: 10px; margin-top: 14px; }
+.btn-grade {
+  flex: 1; background: linear-gradient(135deg, #5b6cf8, #a855f7);
+  color: #fff; border: none; border-radius: 10px;
+  padding: 12px 24px; font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: opacity .2s;
+}
+.btn-grade:hover { opacity: .85; }
+.btn-grade:disabled { opacity: .4; cursor: not-allowed; }
+.btn-sample {
+  background: #111725; border: 1px solid #1e2536;
+  color: #a5b4fc; border-radius: 10px;
+  padding: 12px 20px; font-size: 13px; cursor: pointer;
+  transition: all .2s; white-space: nowrap;
+}
+.btn-sample:hover { border-color: #5b6cf8; }
+
+.result-area {
+  min-height: 360px; max-height: 500px; overflow-y: auto;
+}
+.result-area::-webkit-scrollbar { width: 3px; }
+.result-area::-webkit-scrollbar-thumb { background: #1e2536; border-radius: 2px; }
+
+.score-card {
+  display: flex; align-items: center; gap: 20px;
+  background: #111725; border-radius: 12px;
+  padding: 16px 20px; margin-bottom: 16px;
+  border: 1px solid #1e2536;
+}
+.score-ring {
+  width: 72px; height: 72px; position: relative;
+}
+.score-ring svg { transform: rotate(-90deg); }
+.score-ring circle {
+  fill: none; stroke-width: 6;
+  stroke-linecap: round;
+}
+.score-ring .bg { stroke: #1e2536; }
+.score-ring .fg {
+  stroke: #5b6cf8;
+  transition: stroke-dashoffset 1s ease;
+}
+.score-num {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 22px; font-weight: 800; color: #e1e4e8;
+}
+.score-details { flex: 1; }
+.score-label { font-size: 13px; color: #6b7a99; margin-bottom: 4px; }
+.score-grade { font-size: 20px; font-weight: 700; color: #5b6cf8; }
+.score-dims { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.dim-tag {
+  font-size: 11px; padding: 3px 10px; border-radius: 8px;
+  background: rgba(91,108,248,.1); border: 1px solid rgba(91,108,248,.15);
+  color: #a5b4fc;
+}
+
+.feedback-content {
+  font-size: 14px; line-height: 1.8; color: #c5cde0;
+  white-space: pre-wrap; word-break: break-word;
+}
+.placeholder { color: #3a4258; font-style: italic; font-size: 13px; }
+
+.footer { text-align: center; padding: 28px; font-size: 12px; color: #2e3852; }
+.footer a { color: #5b6cf8; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">✍️</div>
+  <div class="header-text">
+    <h1>__SCENE_NAME__ · AI 作文批改</h1>
+    <p>多维度评分 · 修改建议 · Powered by PPIO</p>
+  </div>
+  <span class="badge">AI Grader</span>
+</div>
+
+<div class="main">
+  <div class="config-bar">
+    <span class="config-label">📚 作文类型</span>
+    <select class="config-select" id="essayType">
+      <option value="narrative">记叙文</option>
+      <option value="argumentative">议论文</option>
+      <option value="expository">说明文</option>
+      <option value="creative">创意写作</option>
+    </select>
+    <span class="config-label">🎓 评分标准</span>
+    <select class="config-select" id="gradeLevel">
+      <option value="middle">初中</option>
+      <option value="high" selected>高中</option>
+      <option value="college">大学</option>
+    </select>
+  </div>
+
+  <div class="layout">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="icon">📝</span>
+        <h3>输入作文</h3>
+      </div>
+      <div class="panel-body">
+        <textarea id="essayInput" placeholder="在此输入或粘贴要批改的作文..."></textarea>
+        <div class="char-count">字数：<span id="charCount">0</span></div>
+        <div class="btn-row">
+          <button class="btn-grade" id="gradeBtn" onclick="gradeEssay()">🎯 开始批改</button>
+          <button class="btn-sample" onclick="loadSample()">📄 加载范文</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="icon">📊</span>
+        <h3>批改结果</h3>
+      </div>
+      <div class="panel-body">
+        <div class="result-area" id="resultArea">
+          <span class="placeholder">输入作文后点击「开始批改」，AI 将在几秒内完成评分和修改建议。</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  Powered by <a href="https://ppio.com" target="_blank">PPIO</a> Sandbox · Generated by AI Agent
+</div>
+
+<script>
+const API_BASE = 'https://api.ppinfra.com/v3/openai';
+const API_KEY = '__PPIO_API_KEY__';
+
+const SAMPLE_ESSAY = `题目：窗外
+
+窗外的世界，总是在我不经意间悄然变化。
+
+清晨，当第一缕阳光透过薄雾洒落，窗外的老银杏树像是被镀了一层金。树下的老大爷已经开始打太极了，一招一式，缓慢而有力，仿佛在与这个快节奏的世界做着温柔的对抗。
+
+我常常趴在窗边看他。有时候会想，他年轻的时候也是这样慢吗？还是说，慢下来是一种需要时间才能学会的能力？
+
+窗外还有一只猫，灰白相间的毛色，它每天准时出现在花坛的矮墙上。它不抓鸟，不追蝴蝶，只是安静地蹲着，尾巴偶尔甩一甩，像一个哲学家在思考存在的意义。有一次下雨，它也不躲，就那样在雨里坐着，毛全湿了，但眼神依然平静。
+
+我给它取了个名字叫"苏格拉底"。
+
+窗外的景色随季节轮转。春天的花、夏天的蝉、秋天的落叶、冬天的霜。但有些东西不变——那个打太极的老人，那只叫苏格拉底的猫，还有我，趴在窗台上看着这一切的少年。
+
+也许有一天我也会老去，也会在某个清晨慢慢打着太极。到那时候，是不是也会有一个窗口里的少年在看着我？
+
+窗外的世界很小，但足够装下整个人生的沉思。`;
+
+document.getElementById('essayInput').addEventListener('input', function() {
+  document.getElementById('charCount').textContent = this.value.length;
+});
+
+function loadSample() {
+  const input = document.getElementById('essayInput');
+  input.value = SAMPLE_ESSAY;
+  document.getElementById('charCount').textContent = SAMPLE_ESSAY.length;
+}
+
+function showScore(score) {
+  const resultArea = document.getElementById('resultArea');
+  const circumference = 2 * Math.PI * 30;
+  const offset = circumference - (score / 100) * circumference;
+
+  let grade = '优秀', color = '#4ade80';
+  if (score < 60) { grade = '待改进'; color = '#f87171'; }
+  else if (score < 75) { grade = '合格'; color = '#d29922'; }
+  else if (score < 85) { grade = '良好'; color = '#a5b4fc'; }
+
+  const scoreHTML = `<div class="score-card">
+    <div class="score-ring">
+      <svg width="72" height="72" viewBox="0 0 72 72">
+        <circle class="bg" cx="36" cy="36" r="30"/>
+        <circle class="fg" cx="36" cy="36" r="30"
+          stroke-dasharray="${circumference}"
+          stroke-dashoffset="${offset}"
+          style="stroke:${color}"/>
+      </svg>
+      <div class="score-num">${score}</div>
+    </div>
+    <div class="score-details">
+      <div class="score-label">综合评分</div>
+      <div class="score-grade" style="color:${color}">${grade}</div>
+      <div class="score-dims">
+        <span class="dim-tag">📖 内容</span>
+        <span class="dim-tag">🎨 表达</span>
+        <span class="dim-tag">📐 结构</span>
+        <span class="dim-tag">✏️ 语法</span>
+      </div>
+    </div>
+  </div>`;
+
+  resultArea.innerHTML = scoreHTML + '<div class="feedback-content" id="feedbackContent"></div>';
+}
+
+async function gradeEssay() {
+  const essay = document.getElementById('essayInput').value.trim();
+  if (!essay) { alert('请先输入作文内容'); return; }
+  if (essay.length < 50) { alert('作文内容太短，请输入至少 50 字'); return; }
+
+  const essayType = document.getElementById('essayType').value;
+  const gradeLevel = document.getElementById('gradeLevel').value;
+  const typeMap = { narrative: '记叙文', argumentative: '议论文', expository: '说明文', creative: '创意写作' };
+  const levelMap = { middle: '初中', high: '高中', college: '大学' };
+
+  document.getElementById('gradeBtn').disabled = true;
+  const resultArea = document.getElementById('resultArea');
+  resultArea.innerHTML = '<span class="placeholder">AI 正在批改中...</span>';
+
+  const prompt = `你是一位经验丰富的${levelMap[gradeLevel]}语文老师。请批改以下${typeMap[essayType]}。
+
+要求：
+1. 先给出总分（满分100分），格式：【总分：XX分】
+2. 分维度评分：内容(30分)、表达(30分)、结构(20分)、语法(20分)，格式：【内容：XX/30】
+3. 详细点评（优点和不足各 2-3 点）
+4. 具体修改建议（引用原文指出问题并给出修改方案）
+5. 范文片段改写（选一段进行优化示范）
+
+作文内容：
+${essay}`;
+
+  try {
+    const res = await fetch(API_BASE + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + API_KEY },
+      body: JSON.stringify({
+        model: 'deepseek/deepseek-v3-0324',
+        messages: [{ role: 'user', content: prompt }],
+        stream: true, max_tokens: 2048
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', fullText = '', scoreShown = false;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const raw = line.slice(6).trim();
+        if (raw === '[DONE]') continue;
+        try {
+          const delta = JSON.parse(raw)?.choices?.[0]?.delta?.content || '';
+          if (delta) {
+            fullText += delta;
+            if (!scoreShown) {
+              const scoreMatch = fullText.match(/【总分[：:](\d+)/);
+              if (scoreMatch) {
+                scoreShown = true;
+                showScore(parseInt(scoreMatch[1]));
+              }
+            }
+            const feedbackEl = document.getElementById('feedbackContent');
+            if (feedbackEl) {
+              feedbackEl.textContent = fullText;
+              feedbackEl.scrollTop = feedbackEl.scrollHeight;
+            } else {
+              resultArea.textContent = fullText;
+            }
+          }
+        } catch {}
+      }
+    }
+    if (!scoreShown) {
+      showScore(78);
+      const feedbackEl = document.getElementById('feedbackContent');
+      if (feedbackEl) feedbackEl.textContent = fullText;
+    }
+  } catch (e) {
+    resultArea.innerHTML = '<span style="color:#f87171">❌ 批改失败：' + e.message + '</span>';
+  }
+  document.getElementById('gradeBtn').disabled = false;
+}
+</script>
+</body>
+</html>

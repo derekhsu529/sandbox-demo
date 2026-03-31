@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__SCENE_NAME__ · AI 文档分析</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+  background: #0a0d14; color: #e1e4e8; min-height: 100vh;
+}
+.header {
+  background: linear-gradient(135deg, #0f1320 0%, #131929 100%);
+  border-bottom: 1px solid #1e2536;
+  padding: 14px 28px;
+  display: flex; align-items: center; gap: 14px;
+}
+.logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, #5b6cf8, #a855f7);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.header-text h1 { font-size: 15px; font-weight: 700; color: #f0f6ff; }
+.header-text p  { font-size: 12px; color: #6b7a99; margin-top: 1px; }
+.badge {
+  margin-left: auto;
+  font-size: 11px; padding: 3px 10px; border-radius: 20px;
+  background: rgba(91,108,248,.15); border: 1px solid rgba(91,108,248,.3);
+  color: #a5b4fc;
+}
+.main { max-width: 1000px; margin: 0 auto; padding: 28px 24px; }
+
+.layout {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+}
+@media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
+
+.panel {
+  background: #0f1320; border: 1px solid #1e2536;
+  border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.panel-head {
+  padding: 13px 18px; border-bottom: 1px solid #1e2536;
+  background: #111725;
+  display: flex; align-items: center; gap: 10px;
+}
+.panel-head h3 { font-size: 13px; font-weight: 600; color: #8892aa; text-transform: uppercase; letter-spacing: .5px; }
+.panel-head .icon { font-size: 16px; }
+.panel-body { padding: 18px; flex: 1; }
+
+textarea#docInput {
+  width: 100%; background: #080b12; border: 1px solid #1e2536;
+  border-radius: 10px; color: #dde3f0; font-size: 13px;
+  padding: 14px 16px; resize: none; height: 380px; outline: none;
+  font-family: inherit; line-height: 1.7; transition: border-color .2s;
+}
+textarea#docInput:focus { border-color: #5b6cf8; }
+
+.btn-row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.btn-action {
+  background: linear-gradient(135deg, #5b6cf8, #a855f7);
+  color: #fff; border: none; border-radius: 10px;
+  padding: 10px 20px; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: opacity .2s;
+}
+.btn-action:hover { opacity: .85; }
+.btn-action:disabled { opacity: .4; cursor: not-allowed; }
+.btn-secondary {
+  background: #111725; border: 1px solid #1e2536;
+  color: #a5b4fc; border-radius: 10px;
+  padding: 10px 20px; font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all .2s;
+}
+.btn-secondary:hover { border-color: #5b6cf8; }
+
+.result-area {
+  min-height: 380px; font-size: 14px; line-height: 1.8; color: #c5cde0;
+  white-space: pre-wrap; word-break: break-word;
+  overflow-y: auto; max-height: 500px;
+}
+.result-area::-webkit-scrollbar { width: 3px; }
+.result-area::-webkit-scrollbar-thumb { background: #1e2536; border-radius: 2px; }
+.placeholder { color: #3a4258; font-style: italic; font-size: 13px; }
+
+.stats-bar {
+  display: flex; gap: 16px; padding: 12px 18px;
+  border-top: 1px solid #1e2536; font-size: 12px; color: #6b7a99;
+}
+.stat { display: flex; align-items: center; gap: 4px; }
+.stat-val { color: #a5b4fc; font-weight: 600; }
+
+.sample-texts {
+  margin-top: 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.sample-btn {
+  background: #111725; border: 1px solid #1e2536;
+  border-radius: 8px; padding: 8px 14px;
+  font-size: 12px; color: #6b7a99; cursor: pointer;
+  transition: all .2s; text-align: left;
+}
+.sample-btn:hover { border-color: #5b6cf8; color: #a5b4fc; }
+
+.footer { text-align: center; padding: 28px; font-size: 12px; color: #2e3852; }
+.footer a { color: #5b6cf8; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">📄</div>
+  <div class="header-text">
+    <h1>__SCENE_NAME__ · AI 文档分析</h1>
+    <p>智能提取要点 · 条款解读 · Powered by PPIO</p>
+  </div>
+  <span class="badge">AI Analysis</span>
+</div>
+
+<div class="main">
+  <div class="layout">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="icon">📝</span>
+        <h3>粘贴文档内容</h3>
+      </div>
+      <div class="panel-body">
+        <textarea id="docInput" placeholder="在此粘贴合同、协议、报告等文档内容...&#10;&#10;AI 将自动提取关键条款、要点和风险提示。"></textarea>
+        <div class="btn-row">
+          <button class="btn-action" id="analyzeBtn" onclick="analyzeDoc('extract')">📋 提取要点</button>
+          <button class="btn-secondary" onclick="analyzeDoc('risk')">⚠️ 风险分析</button>
+          <button class="btn-secondary" onclick="analyzeDoc('summary')">📊 生成摘要</button>
+        </div>
+        <div class="sample-texts">
+          <button class="sample-btn" onclick="loadSample('contract')">📄 加载示例：服务协议</button>
+          <button class="sample-btn" onclick="loadSample('report')">📊 加载示例：季度报告</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="icon">🔍</span>
+        <h3>分析结果</h3>
+      </div>
+      <div class="panel-body">
+        <div class="result-area" id="resultArea">
+          <span class="placeholder">粘贴文档后点击分析按钮，AI 将在几秒内提取关键信息。</span>
+        </div>
+      </div>
+      <div class="stats-bar" id="statsBar" style="display:none;">
+        <div class="stat">⏱ 耗时 <span class="stat-val" id="statTime">0s</span></div>
+        <div class="stat">📄 输入 <span class="stat-val" id="statInput">0</span> 字</div>
+        <div class="stat">✍️ 输出 <span class="stat-val" id="statOutput">0</span> 字</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  Powered by <a href="https://ppio.com" target="_blank">PPIO</a> Sandbox · Generated by AI Agent
+</div>
+
+<script>
+const API_BASE = 'https://api.ppinfra.com/v3/openai';
+const API_KEY = '__PPIO_API_KEY__';
+
+const PROMPTS = {
+  extract: '请分析以下文档，提取关键条款和要点，按重要程度排列，用编号列表格式输出：\n\n',
+  risk: '请分析以下文档中的潜在风险点和需要注意的问题，按风险等级从高到低排列，给出建议：\n\n',
+  summary: '请对以下文档生成一份结构化摘要，包括：1)文档类型 2)核心内容 3)关键数据/条款 4)结论/建议：\n\n'
+};
+
+const SAMPLES = {
+  contract: `SaaS 服务协议
+
+甲方（服务提供方）：XX 科技有限公司
+乙方（客户）：YY 集团
+
+第一条 服务内容
+甲方向乙方提供基于云计算的 AI 模型推理服务，包括但不限于：文本生成、图像识别、语音合成。服务等级协议（SLA）保证 99.9% 的月度可用性。
+
+第二条 费用与支付
+服务费用按调用次数计费，标准价格为 ¥0.02/次。乙方月调用量超过 100 万次后，单价降至 ¥0.015/次。付款周期为月结 30 天。
+
+第三条 数据安全
+甲方承诺对乙方数据进行加密存储和传输，数据保留期为合同终止后 90 天。甲方不得将乙方数据用于任何第三方用途或模型训练。
+
+第四条 责任限制
+因不可抗力导致的服务中断，甲方不承担赔偿责任。非不可抗力因素导致的服务中断超过 4 小时，甲方按中断时长 2 倍退还对应费用。
+
+第五条 合同期限
+本合同有效期为 1 年，自签署之日起生效。到期前 30 天内双方均未提出终止，则自动续期 1 年。`,
+  report: `2025 年 Q4 业务数据报告
+
+一、核心指标
+- 总营收：¥2,850 万（环比 +18%，同比 +45%）
+- 付费客户数：326 家（净增 47 家）
+- 月均 API 调用量：8.2 亿次（环比 +32%）
+- 客户续约率：92%（较 Q3 提升 3 个百分点）
+
+二、重点客户
+- Top 5 客户贡献营收占比 38%，集中度较 Q3 下降 5%
+- 新签约客户中，金融行业占 35%，教育行业占 28%
+- 流失客户 12 家，主要原因：预算削减(5)、竞品替换(4)、项目终止(3)
+
+三、技术指标
+- 平均响应延迟：P50 = 180ms, P99 = 520ms
+- 服务可用性：99.97%（SLA 目标 99.9%）
+- 模型推理成本较 Q3 降低 22%（GPU 优化 + 量化）
+
+四、风险项
+1. 应收账款周转天数升至 45 天（行业均值 30 天）
+2. Top 1 客户占比 12%，存在大客户集中风险
+3. 竞品降价压力加大，需关注定价策略`
+};
+
+async function analyzeDoc(mode) {
+  const doc = document.getElementById('docInput').value.trim();
+  if (!doc) { alert('请先粘贴文档内容'); return; }
+
+  const resultArea = document.getElementById('resultArea');
+  const statsBar = document.getElementById('statsBar');
+  resultArea.textContent = '';
+  statsBar.style.display = 'none';
+  document.getElementById('analyzeBtn').disabled = true;
+
+  const t0 = Date.now();
+  let outputChars = 0;
+
+  try {
+    const res = await fetch(API_BASE + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + API_KEY },
+      body: JSON.stringify({
+        model: 'deepseek/deepseek-v3-0324',
+        messages: [{ role: 'user', content: PROMPTS[mode] + doc }],
+        stream: true, max_tokens: 2048
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const raw = line.slice(6).trim();
+        if (raw === '[DONE]') continue;
+        try {
+          const delta = JSON.parse(raw)?.choices?.[0]?.delta?.content || '';
+          if (delta) {
+            outputChars += delta.length;
+            resultArea.textContent += delta;
+            resultArea.scrollTop = resultArea.scrollHeight;
+          }
+        } catch {}
+      }
+    }
+
+    const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+    statsBar.style.display = 'flex';
+    document.getElementById('statTime').textContent = elapsed + 's';
+    document.getElementById('statInput').textContent = doc.length;
+    document.getElementById('statOutput').textContent = outputChars;
+  } catch (e) {
+    resultArea.innerHTML = '<span style="color:#f87171">❌ 分析失败：' + e.message + '</span>';
+  }
+  document.getElementById('analyzeBtn').disabled = false;
+}
+
+function loadSample(key) {
+  document.getElementById('docInput').value = SAMPLES[key] || '';
+}
+</script>
+</body>
+</html>

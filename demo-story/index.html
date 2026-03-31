@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PPIO Sandbox · AI 写的代码，60 秒上线</title>
+<style>
+/* ── RESET & BASE ── */
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;font-size:16px}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;
+  background:#0a0d14;color:#e1e4e8;
+  overflow-x:hidden;
+}
+
+/* ── SECTIONS ── */
+section{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:80px 24px;position:relative;
+}
+
+/* ── FADE-IN ANIMATION ── */
+.fade-in{opacity:0;transform:translateY(30px);transition:opacity .6s ease,transform .6s ease}
+.fade-in.visible{opacity:1;transform:translateY(0)}
+
+/* ── SECTION 1: HERO ── */
+#hero{text-align:center}
+#hero h1{
+  font-size:clamp(2.4rem,5vw,4rem);font-weight:800;
+  background:linear-gradient(135deg,#5b6cf8,#a855f7);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;line-height:1.2;margin-bottom:16px;
+}
+#hero .subtitle{font-size:clamp(1rem,2vw,1.3rem);color:#6b7a99;margin-bottom:60px}
+.compare-box{
+  display:flex;align-items:center;justify-content:center;gap:40px;
+  margin-bottom:60px;flex-wrap:wrap;
+}
+.compare-item{text-align:center}
+.compare-item .label{font-size:14px;color:#6b7a99;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px}
+.compare-item .number{font-size:clamp(3rem,6vw,5rem);font-weight:900;line-height:1}
+.compare-item.old .number{color:#4b5563}
+.compare-item.new .number{color:#4ade80;text-shadow:0 0 40px rgba(74,222,128,.3)}
+.compare-arrow{font-size:2.5rem;color:#5b6cf8}
+.scroll-hint{
+  position:absolute;bottom:40px;left:50%;transform:translateX(-50%);
+  text-align:center;color:#6b7a99;font-size:14px;
+  animation:bounce 2s ease infinite;
+}
+.scroll-hint .arrow{font-size:24px;display:block;margin-top:4px}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-12px)}}
+
+/* ── SECTION 2: PAIN ── */
+#pain{padding-top:100px;padding-bottom:100px}
+#pain h2{
+  font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:700;text-align:center;
+  margin-bottom:50px;color:#f0f6ff;
+}
+.pain-cards{
+  max-width:700px;width:100%;display:flex;flex-direction:column;gap:16px;
+}
+.pain-card{
+  background:#0f1320;border:1px solid #1e2536;border-radius:14px;
+  padding:22px 28px;display:flex;align-items:center;justify-content:space-between;
+  position:relative;
+}
+.pain-card .step{display:flex;align-items:center;gap:14px}
+.pain-card .step-num{
+  width:36px;height:36px;border-radius:50%;
+  background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:700;color:#f87171;flex-shrink:0;
+}
+.pain-card .step-text{font-size:15px;color:#c9d1d9}
+.pain-card .time-badge{
+  font-size:13px;font-weight:700;color:#fb923c;
+  background:rgba(251,146,60,.1);border:1px solid rgba(251,146,60,.25);
+  padding:4px 12px;border-radius:20px;white-space:nowrap;
+}
+.pain-total{
+  text-align:center;margin-top:40px;
+  font-size:clamp(1.2rem,2.5vw,1.8rem);font-weight:800;color:#f87171;
+}
+
+/* ── SECTION 3: SOLUTION ── */
+#solution{padding-top:100px;padding-bottom:100px}
+#solution h2{
+  font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:700;text-align:center;
+  margin-bottom:50px;color:#f0f6ff;
+}
+.solution-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:24px;
+  max-width:1100px;width:100%;
+}
+@media(max-width:800px){.solution-grid{grid-template-columns:1fr}}
+.code-panel,.log-panel{
+  background:#060a0f;border:1px solid #1e2536;border-radius:14px;
+  padding:24px;overflow:hidden;min-height:380px;
+}
+.panel-title{
+  font-size:13px;font-weight:600;color:#6b7a99;text-transform:uppercase;
+  letter-spacing:1px;margin-bottom:16px;display:flex;align-items:center;gap:8px;
+}
+.panel-title .dot{width:8px;height:8px;border-radius:50%}
+.code-panel .dot{background:#5b6cf8}
+.log-panel .dot{background:#4ade80}
+.code-content{
+  font-family:'SF Mono',Consolas,'Fira Code',monospace;
+  font-size:13px;line-height:1.8;white-space:pre-wrap;color:#c9d1d9;
+  min-height:300px;
+}
+.code-content .comment{color:#6b7a99}
+.code-content .string{color:#a5d6ff}
+.code-content .keyword{color:#ff7b72}
+.code-content .func{color:#d2a8ff}
+.code-content .builtin{color:#79c0ff}
+.log-content{
+  font-family:'SF Mono',Consolas,monospace;font-size:13px;
+  line-height:2;color:#4ade80;min-height:300px;
+}
+.log-line{opacity:0;transform:translateX(-10px);transition:opacity .4s ease,transform .4s ease}
+.log-line.show{opacity:1;transform:translateX(0)}
+.log-line .ts{color:#6b7a99}
+.log-line .success{color:#4ade80;font-weight:700}
+.log-line .url{color:#a5b4fc}
+
+/* ── SECTION 4: PROOF ── */
+#proof{text-align:center;padding-top:100px;padding-bottom:100px}
+#proof h2{
+  font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:700;
+  margin-bottom:50px;color:#f0f6ff;
+}
+.timeline{
+  max-width:500px;width:100%;text-align:left;
+  border-left:2px solid #1e2536;padding-left:28px;margin:0 auto;
+  display:flex;flex-direction:column;gap:32px;
+}
+.timeline-item{position:relative}
+.timeline-item::before{
+  content:'';position:absolute;left:-35px;top:6px;
+  width:12px;height:12px;border-radius:50%;
+  background:#5b6cf8;border:2px solid #0a0d14;
+}
+.timeline-item.success::before{background:#4ade80}
+.timeline-item .tl-time{font-size:13px;color:#6b7a99;margin-bottom:4px}
+.timeline-item .tl-text{font-size:16px;color:#c9d1d9;line-height:1.6}
+.timeline-item .tl-text strong{color:#f0f6ff}
+.timeline-item .tl-url{
+  display:inline-block;margin-top:8px;font-size:13px;
+  color:#a5b4fc;font-family:'SF Mono',Consolas,monospace;
+  background:rgba(91,108,248,.1);padding:4px 12px;border-radius:8px;
+}
+.proof-footer{
+  margin-top:50px;font-size:14px;color:#6b7a99;max-width:500px;
+  line-height:1.6;
+}
+
+/* ── SECTION 5: PLAYGROUND ── */
+#playground{padding-top:80px;padding-bottom:100px;min-height:auto}
+#playground h2{
+  font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:700;text-align:center;
+  margin-bottom:12px;color:#f0f6ff;
+}
+#playground .play-sub{
+  text-align:center;color:#6b7a99;font-size:15px;margin-bottom:40px;
+}
+.input-area{
+  max-width:900px;width:100%;margin:0 auto 32px;
+  display:flex;gap:12px;
+}
+.input-area textarea{
+  flex:1;background:#0f1320;border:1px solid #1e2536;border-radius:12px;
+  color:#e1e4e8;font-size:14px;padding:14px 18px;resize:none;
+  font-family:inherit;outline:none;min-height:52px;max-height:120px;
+  transition:border-color .2s;
+}
+.input-area textarea:focus{border-color:#5b6cf8}
+.input-area textarea::placeholder{color:#4b5563}
+.send-btn{
+  padding:0 28px;border:none;border-radius:12px;cursor:pointer;
+  background:linear-gradient(135deg,#5b6cf8,#a855f7);
+  color:#fff;font-size:15px;font-weight:600;
+  transition:opacity .2s,transform .1s;white-space:nowrap;
+}
+.send-btn:hover{opacity:.9}
+.send-btn:active{transform:scale(.97)}
+.send-btn:disabled{opacity:.5;cursor:not-allowed}
+.model-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:20px;
+  max-width:900px;width:100%;margin:0 auto;
+}
+@media(max-width:800px){.model-grid{grid-template-columns:1fr}}
+.model-card{
+  background:#0f1320;border:1px solid #1e2536;border-radius:14px;
+  padding:20px;display:flex;flex-direction:column;
+}
+.model-card .mc-header{
+  display:flex;align-items:center;gap:10px;margin-bottom:14px;
+}
+.model-card .mc-icon{
+  width:32px;height:32px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;
+}
+.model-card:nth-child(1) .mc-icon{background:rgba(99,102,241,.2);border:1px solid rgba(99,102,241,.3)}
+.model-card:nth-child(2) .mc-icon{background:rgba(59,130,246,.2);border:1px solid rgba(59,130,246,.3)}
+.model-card:nth-child(3) .mc-icon{background:rgba(168,85,247,.2);border:1px solid rgba(168,85,247,.3)}
+.model-card .mc-name{font-size:14px;font-weight:700;color:#f0f6ff}
+.model-card .mc-id{font-size:11px;color:#6b7a99;font-family:'SF Mono',Consolas,monospace}
+.model-card .mc-output{
+  flex:1;min-height:180px;max-height:300px;overflow-y:auto;
+  font-size:13px;line-height:1.7;color:#c9d1d9;
+  padding:14px;background:#060a0f;border-radius:10px;
+  font-family:'SF Mono',Consolas,monospace;
+  border:1px solid #141a2a;
+}
+.model-card .mc-output::-webkit-scrollbar{width:4px}
+.model-card .mc-output::-webkit-scrollbar-thumb{background:#1e2536;border-radius:2px}
+.mc-output .cursor{
+  display:inline-block;width:2px;height:14px;background:#5b6cf8;
+  animation:blink 1s step-end infinite;vertical-align:text-bottom;margin-left:2px;
+}
+@keyframes blink{50%{opacity:0}}
+.mc-output .placeholder{color:#4b5563;font-style:italic}
+.mc-output .error-text{color:#f87171}
+.mc-status{
+  margin-top:10px;font-size:11px;color:#6b7a99;
+  display:flex;align-items:center;gap:6px;
+}
+.mc-status .dot-pulse{
+  width:6px;height:6px;border-radius:50%;background:#5b6cf8;
+  animation:pulse 1.2s ease infinite;
+}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* ── FOOTER ── */
+footer{
+  text-align:center;padding:40px 24px;color:#4b5563;font-size:12px;
+  border-top:1px solid #1e2536;
+}
+
+/* ── NUMBER TICK ── */
+.tick{display:inline-block}
+@keyframes tick-up{
+  0%{transform:translateY(100%);opacity:0}
+  100%{transform:translateY(0);opacity:1}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════ SECTION 1: HERO ═══════ -->
+<section id="hero">
+  <h1>AI 写的代码，60 秒上线</h1>
+  <p class="subtitle">PPIO Sandbox · AI Agent 专属部署平台</p>
+  <div class="compare-box">
+    <div class="compare-item old">
+      <div class="label">传统方式</div>
+      <div class="number">3-5 天</div>
+    </div>
+    <div class="compare-arrow">→</div>
+    <div class="compare-item new">
+      <div class="label">PPIO Sandbox</div>
+      <div class="number">60 秒</div>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    了解更多
+    <span class="arrow">↓</span>
+  </div>
+</section>
+
+<!-- ═══════ SECTION 2: PAIN ═══════ -->
+<section id="pain">
+  <h2>你现在怎么部署 AI 应用？</h2>
+  <div class="pain-cards">
+    <div class="pain-card fade-in">
+      <div class="step">
+        <div class="step-num">①</div>
+        <div class="step-text">提交需求 → 等待排期（1-2 天）</div>
+      </div>
+      <div class="time-badge">累计 1-2 天</div>
+    </div>
+    <div class="pain-card fade-in">
+      <div class="step">
+        <div class="step-num">②</div>
+        <div class="step-text">需求评审 → 研发开发（2-3 天）</div>
+      </div>
+      <div class="time-badge">累计 3-5 天</div>
+    </div>
+    <div class="pain-card fade-in">
+      <div class="step">
+        <div class="step-num">③</div>
+        <div class="step-text">代码审核 → 合并 PR（几小时）</div>
+      </div>
+      <div class="time-badge">累计 3天6小时</div>
+    </div>
+    <div class="pain-card fade-in">
+      <div class="step">
+        <div class="step-num">④</div>
+        <div class="step-text">CI/CD 触发 → 等待构建（20-30 分钟）</div>
+      </div>
+      <div class="time-badge">累计 3天7小时</div>
+    </div>
+    <div class="pain-card fade-in">
+      <div class="step">
+        <div class="step-num">⑤</div>
+        <div class="step-text">部署上线 → 验证（1小时）</div>
+      </div>
+      <div class="time-badge">累计 3天9小时</div>
+    </div>
+  </div>
+  <div class="pain-total fade-in">总计：3-5 天，全程依赖研发</div>
+</section>
+
+<!-- ═══════ SECTION 3: SOLUTION ═══════ -->
+<section id="solution">
+  <h2>PPIO Sandbox 怎么做？</h2>
+  <div class="solution-grid">
+    <div class="code-panel">
+      <div class="panel-title"><span class="dot"></span>Agent 代码</div>
+      <div class="code-content" id="codeArea"></div>
+    </div>
+    <div class="log-panel">
+      <div class="panel-title"><span class="dot"></span>实时日志</div>
+      <div class="log-content" id="logArea">
+        <div class="log-line"><span class="ts">[00:02]</span> Sandbox 环境初始化完成</div>
+        <div class="log-line"><span class="ts">[00:05]</span> AI 生成代码完毕（18.2KB）</div>
+        <div class="log-line"><span class="ts">[00:08]</span> 文件上传到 /app/</div>
+        <div class="log-line"><span class="ts">[00:11]</span> Docker 镜像构建中...</div>
+        <div class="log-line"><span class="ts">[00:41]</span> 容器启动成功</div>
+        <div class="log-line"><span class="ts">[00:43]</span> <span class="success">✅ 部署完成</span></div>
+        <div class="log-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="url">→ https://22eff182-...-novita.ai</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ SECTION 4: PROOF ═══════ -->
+<section id="proof">
+  <h2>你现在看的这个页面，就是这样来的</h2>
+  <div class="timeline">
+    <div class="timeline-item fade-in">
+      <div class="tl-time">2 分钟前</div>
+      <div class="tl-text"><strong>Derek</strong> 在飞书说：「给快手生成一个模型测试 Demo」</div>
+    </div>
+    <div class="timeline-item fade-in">
+      <div class="tl-time">AI Agent 开始工作</div>
+      <div class="tl-text">生成代码 → 创建 Sandbox → 部署上线</div>
+    </div>
+    <div class="timeline-item success fade-in">
+      <div class="tl-time"><span id="tickNum">43</span> 秒后</div>
+      <div class="tl-text">
+        这个页面上线了 ✅
+        <span class="tl-url">https://22eff182-...novita.ai</span>
+      </div>
+    </div>
+  </div>
+  <div class="proof-footer fade-in">
+    传统方式要 3-5 天。今天你收到这条消息，是因为 PPIO Sandbox。
+  </div>
+</section>
+
+<!-- ═══════ SECTION 5: PLAYGROUND ═══════ -->
+<section id="playground">
+  <h2>AI 生成了这个页面，现在来测试它调用的模型</h2>
+  <p class="play-sub">输入问题，3 个模型并发回答，流式输出</p>
+  <div class="input-area">
+    <textarea id="userInput" rows="1" placeholder="输入你的问题，比如：用一句话解释什么是 AI Agent"></textarea>
+    <button class="send-btn" id="sendBtn" onclick="sendAll()">发送</button>
+  </div>
+  <div class="model-grid">
+    <div class="model-card fade-in">
+      <div class="mc-header">
+        <div class="mc-icon">🌙</div>
+        <div>
+          <div class="mc-name">Kimi K2.5</div>
+          <div class="mc-id">moonshotai/kimi-k2.5</div>
+        </div>
+      </div>
+      <div class="mc-output" id="out-0"><span class="placeholder">等待输入...</span></div>
+      <div class="mc-status" id="status-0"></div>
+    </div>
+    <div class="model-card fade-in">
+      <div class="mc-header">
+        <div class="mc-icon">🔮</div>
+        <div>
+          <div class="mc-name">DeepSeek V3</div>
+          <div class="mc-id">deepseek/deepseek-v3-0324</div>
+        </div>
+      </div>
+      <div class="mc-output" id="out-1"><span class="placeholder">等待输入...</span></div>
+      <div class="mc-status" id="status-1"></div>
+    </div>
+    <div class="model-card fade-in">
+      <div class="mc-header">
+        <div class="mc-icon">💎</div>
+        <div>
+          <div class="mc-name">GLM-5</div>
+          <div class="mc-id">zai-org/glm-5</div>
+        </div>
+      </div>
+      <div class="mc-output" id="out-2"><span class="placeholder">等待输入...</span></div>
+      <div class="mc-status" id="status-2"></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Powered by PPIO Sandbox · 本页面由 AI Agent 自动生成并部署
+</footer>
+
+<script>
+/* ════════════════════════════════════════
+   INTERSECTION OBSERVER — fade-in
+   ════════════════════════════════════════ */
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const el = e.target;
+      const delay = el.dataset.delay || 0;
+      setTimeout(() => el.classList.add('visible'), delay);
+      observer.unobserve(el);
+    }
+  });
+}, { threshold: 0.15 });
+
+document.querySelectorAll('.fade-in').forEach((el, i) => {
+  // stagger cards within same section
+  const section = el.closest('section');
+  if (section) {
+    const siblings = [...section.querySelectorAll('.fade-in')];
+    el.dataset.delay = siblings.indexOf(el) * 150;
+  }
+  observer.observe(el);
+});
+
+/* ════════════════════════════════════════
+   SECTION 3 — CODE TYPEWRITER
+   ════════════════════════════════════════ */
+const codeLines = [
+  { text: '# Agent 生成代码', cls: 'comment' },
+  { text: 'html = agent.generate(', cls: 'keyword', after: { text: '"为快手创建AI模型测试页"', cls: 'string', tail: ')' } },
+  { text: '' },
+  { text: '# 直接部署', cls: 'comment' },
+  { text: 'sandbox = Sandbox.create()' },
+  { text: 'sandbox.files.write(', cls: 'keyword', after: { text: '"/app/index.html"', cls: 'string', tail: ', html)' } },
+  { text: 'project.deploy(sandbox_id=sandbox.id)' },
+  { text: '' },
+  { text: '# 60秒后：', cls: 'comment' },
+  { text: 'url = project.endpoint.default_url' },
+  { text: 'print(', cls: 'keyword', after: { text: 'f"✅ 上线了：{url}"', cls: 'string', tail: ')' } },
+];
+
+let codeStarted = false;
+const codeArea = document.getElementById('codeArea');
+
+function typeCode() {
+  if (codeStarted) return;
+  codeStarted = true;
+  let lineIdx = 0;
+  let charIdx = 0;
+  let currentSpan = null;
+
+  function getFullText(line) {
+    let t = line.text;
+    if (line.after) t += line.after.text + (line.after.tail || '');
+    return t;
+  }
+
+  function tick() {
+    if (lineIdx >= codeLines.length) return;
+    const line = codeLines[lineIdx];
+    const full = getFullText(line);
+
+    if (charIdx === 0) {
+      currentSpan = document.createElement('div');
+      codeArea.appendChild(currentSpan);
+      if (!full) { currentSpan.innerHTML = '&nbsp;'; lineIdx++; setTimeout(tick, 60); return; }
+    }
+
+    if (charIdx < full.length) {
+      // Build colored HTML up to charIdx+1
+      let html = '';
+      let pos = 0;
+      // main part
+      const mainText = line.text;
+      const mainCls = line.cls || '';
+      if (mainCls && mainText) {
+        const show = mainText.substring(0, Math.min(charIdx + 1, mainText.length));
+        html += `<span class="${mainCls}">${escHtml(show)}</span>`;
+        pos = mainText.length;
+      } else {
+        const show = mainText.substring(0, Math.min(charIdx + 1, mainText.length));
+        html += escHtml(show);
+        pos = mainText.length;
+      }
+      // after part
+      if (line.after && charIdx + 1 > pos) {
+        const afterText = line.after.text;
+        const afterCls = line.after.cls || '';
+        const afterStart = pos;
+        const afterEnd = pos + afterText.length;
+        const showLen = Math.min(charIdx + 1, afterEnd) - afterStart;
+        if (showLen > 0) {
+          const show = afterText.substring(0, showLen);
+          html += `<span class="${afterCls}">${escHtml(show)}</span>`;
+        }
+        pos = afterEnd;
+        // tail
+        const tail = line.after.tail || '';
+        if (tail && charIdx + 1 > pos) {
+          const tailShow = tail.substring(0, charIdx + 1 - pos);
+          html += escHtml(tailShow);
+        }
+      }
+      currentSpan.innerHTML = html;
+      charIdx++;
+      setTimeout(tick, 30);
+    } else {
+      lineIdx++;
+      charIdx = 0;
+      setTimeout(tick, 120);
+    }
+  }
+  tick();
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ════════════════════════════════════════
+   SECTION 3 — LOG REPLAY
+   ════════════════════════════════════════ */
+let logStarted = false;
+const logLines = document.querySelectorAll('#logArea .log-line');
+const logDelays = [0, 1500, 1200, 1000, 2000, 10000, 600];
+
+function replayLogs() {
+  if (logStarted) return;
+  logStarted = true;
+  let cumulative = 0;
+  logLines.forEach((line, i) => {
+    cumulative += (logDelays[i] || 800);
+    setTimeout(() => line.classList.add('show'), cumulative);
+  });
+}
+
+/* Solution section observer */
+const solObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      typeCode();
+      replayLogs();
+      solObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.2 });
+solObs.observe(document.getElementById('solution'));
+
+/* ════════════════════════════════════════
+   SECTION 4 — TICK NUMBER
+   ════════════════════════════════════════ */
+const tickObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      animateTick();
+      tickObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.3 });
+tickObs.observe(document.getElementById('proof'));
+
+function animateTick() {
+  const el = document.getElementById('tickNum');
+  let n = 0;
+  const target = 43;
+  const interval = setInterval(() => {
+    n += Math.ceil((target - n) / 6);
+    if (n >= target) { n = target; clearInterval(interval); }
+    el.textContent = n;
+  }, 50);
+}
+
+/* ════════════════════════════════════════
+   SECTION 5 — MODEL TESTING
+   ════════════════════════════════════════ */
+const PPIO_API_KEY = 'sk_lWCui0zR5AOouq4NTeGL9MqifAzQ4Sr5F4PqPHaGQTo';
+const PPIO_BASE = 'https://api.ppinfra.com/v3/openai';
+const MODELS = [
+  'moonshotai/kimi-k2.5',
+  'deepseek/deepseek-v3-0324',
+  'zai-org/glm-5',
+];
+
+const userInput = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+
+// Auto-resize textarea
+userInput.addEventListener('input', () => {
+  userInput.style.height = 'auto';
+  userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
+});
+userInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAll(); }
+});
+
+let running = false;
+
+async function sendAll() {
+  const prompt = userInput.value.trim();
+  if (!prompt || running) return;
+  running = true;
+  sendBtn.disabled = true;
+  sendBtn.textContent = '生成中...';
+
+  // Clear outputs
+  MODELS.forEach((_, i) => {
+    document.getElementById(`out-${i}`).innerHTML = '<span class="cursor"></span>';
+    document.getElementById(`status-${i}`).innerHTML = '<span class="dot-pulse"></span> 请求中...';
+  });
+
+  // Fire all 3 concurrently
+  const promises = MODELS.map((model, i) => streamModel(model, i, prompt));
+  await Promise.allSettled(promises);
+
+  running = false;
+  sendBtn.disabled = false;
+  sendBtn.textContent = '发送';
+}
+
+async function streamModel(model, idx, prompt) {
+  const outEl = document.getElementById(`out-${idx}`);
+  const statusEl = document.getElementById(`status-${idx}`);
+  const startTime = Date.now();
+
+  try {
+    const res = await fetch(`${PPIO_BASE}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${PPIO_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: [{ role: 'user', content: prompt }],
+        stream: true,
+        max_tokens: 1024,
+      }),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      outEl.innerHTML = `<span class="error-text">Error ${res.status}: ${escHtml(errText.substring(0, 200))}</span>`;
+      statusEl.innerHTML = `<span style="color:#f87171">请求失败</span>`;
+      return;
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let text = '';
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || !trimmed.startsWith('data:')) continue;
+        const data = trimmed.slice(5).trim();
+        if (data === '[DONE]') continue;
+        try {
+          const json = JSON.parse(data);
+          const delta = json.choices?.[0]?.delta?.content;
+          if (delta) {
+            text += delta;
+            outEl.innerHTML = escHtml(text) + '<span class="cursor"></span>';
+            outEl.scrollTop = outEl.scrollHeight;
+          }
+        } catch (_) {}
+      }
+    }
+
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    outEl.innerHTML = escHtml(text) || '<span class="placeholder">（空回复）</span>';
+    statusEl.innerHTML = `✅ 完成 · ${elapsed}s · ${text.length} 字`;
+    statusEl.style.color = '#4ade80';
+
+  } catch (err) {
+    outEl.innerHTML = `<span class="error-text">网络错误: ${escHtml(err.message)}</span>`;
+    statusEl.innerHTML = `<span style="color:#f87171">请求失败</span>`;
+  }
+}
+</script>
+</body>
+</html>

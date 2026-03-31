@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PPIO Sandbox · AI 模型测试台</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+  background: #0a0d14;
+  color: #e1e4e8;
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+.header {
+  background: linear-gradient(135deg, #0f1320 0%, #131929 100%);
+  border-bottom: 1px solid #1e2536;
+  padding: 14px 28px;
+  display: flex; align-items: center; gap: 14px;
+}
+.logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, #5b6cf8, #a855f7);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.header-text h1 { font-size: 15px; font-weight: 700; color: #f0f6ff; }
+.header-text p  { font-size: 12px; color: #6b7a99; margin-top: 1px; }
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.badge {
+  font-size: 11px; padding: 3px 10px; border-radius: 20px;
+  background: rgba(91,108,248,.15); border: 1px solid rgba(91,108,248,.3);
+  color: #a5b4fc;
+}
+
+/* ── LAYOUT ── */
+.main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
+
+/* ── INPUT CARD ── */
+.input-card {
+  background: #0f1320;
+  border: 1px solid #1e2536;
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin-bottom: 24px;
+}
+.input-card h2 {
+  font-size: 13px; font-weight: 600; color: #8892aa;
+  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 14px;
+}
+.input-row { display: flex; gap: 12px; }
+textarea {
+  flex: 1; background: #080b12; border: 1px solid #1e2536;
+  border-radius: 10px; color: #dde3f0; font-size: 14px;
+  padding: 13px 16px; resize: none; height: 88px; outline: none;
+  font-family: inherit; line-height: 1.6; transition: border-color .2s;
+}
+textarea:focus { border-color: #5b6cf8; }
+.btn-group { display: flex; flex-direction: column; gap: 8px; }
+.btn-primary {
+  background: linear-gradient(135deg, #5b6cf8, #a855f7);
+  color: #fff; border: none; border-radius: 10px;
+  padding: 0 22px; font-size: 14px; font-weight: 600;
+  cursor: pointer; white-space: nowrap; min-height: 44px;
+  transition: opacity .2s;
+}
+.btn-primary:hover { opacity: .85; }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+.btn-ghost {
+  background: transparent; color: #6b7a99;
+  border: 1px solid #1e2536; border-radius: 10px;
+  padding: 0 16px; font-size: 13px; cursor: pointer;
+  min-height: 36px; transition: all .2s;
+}
+.btn-ghost:hover { border-color: #5b6cf8; color: #e1e4e8; }
+
+/* ── MODELS GRID ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.model-card {
+  background: #0f1320; border: 1px solid #1e2536;
+  border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: border-color .2s;
+}
+.model-card.streaming { border-color: #5b6cf8; }
+.card-head {
+  padding: 13px 16px; border-bottom: 1px solid #1e2536;
+  background: #111725;
+  display: flex; align-items: center; gap: 10px;
+}
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #2a3148; flex-shrink: 0;
+  transition: all .3s;
+}
+.dot.ready   { background: #3fb950; box-shadow: 0 0 6px #3fb950; }
+.dot.thinking{ background: #d29922; animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+.model-name  { font-size: 13px; font-weight: 700; color: #e8edf8; flex: 1; }
+.model-tag   {
+  font-size: 10px; padding: 2px 9px; border-radius: 10px;
+  background: rgba(91,108,248,.12); color: #a5b4fc;
+  border: 1px solid rgba(91,108,248,.2);
+}
+.model-time  { font-size: 11px; color: #4a5568; }
+.card-body {
+  padding: 16px; flex: 1;
+  min-height: 180px; max-height: 360px; overflow-y: auto;
+  font-size: 14px; line-height: 1.75; color: #c5cde0;
+}
+.card-body::-webkit-scrollbar { width: 3px; }
+.card-body::-webkit-scrollbar-thumb { background: #1e2536; border-radius: 2px; }
+.placeholder { color: #3a4258; font-style: italic; font-size: 13px; }
+.card-foot {
+  padding: 9px 16px; border-top: 1px solid #1e2536;
+  display: flex; gap: 16px; font-size: 11px; color: #4a5568;
+}
+
+/* ── PARAMS TABLE ── */
+.params-section {
+  background: #0f1320; border: 1px solid #1e2536;
+  border-radius: 14px; overflow: hidden; margin-bottom: 24px;
+}
+.params-head {
+  padding: 13px 20px; border-bottom: 1px solid #1e2536;
+  background: #111725;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.params-head h3 { font-size: 13px; font-weight: 600; color: #8892aa; text-transform: uppercase; letter-spacing: .5px; }
+.params-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.params-table th {
+  padding: 10px 16px; text-align: left;
+  color: #6b7a99; font-weight: 600; font-size: 11px;
+  text-transform: uppercase; letter-spacing: .4px;
+  border-bottom: 1px solid #1a2030;
+}
+.params-table td {
+  padding: 11px 16px; border-bottom: 1px solid #111825;
+  vertical-align: middle;
+}
+.params-table tr:last-child td { border-bottom: none; }
+.params-table tr:hover td { background: rgba(91,108,248,.04); }
+.param-name { color: #e1e8f8; font-weight: 600; }
+.param-val  { color: #a5b4fc; font-family: 'SF Mono', Consolas, monospace; }
+.param-desc { color: #5a6480; font-size: 12px; }
+.badge-green  { display:inline-block; padding:2px 8px; border-radius:8px; font-size:11px; background:rgba(63,185,80,.12); color:#3fb950; border:1px solid rgba(63,185,80,.2); }
+.badge-amber  { display:inline-block; padding:2px 8px; border-radius:8px; font-size:11px; background:rgba(210,153,34,.12); color:#d29922; border:1px solid rgba(210,153,34,.2); }
+.badge-blue   { display:inline-block; padding:2px 8px; border-radius:8px; font-size:11px; background:rgba(91,108,248,.15); color:#a5b4fc; border:1px solid rgba(91,108,248,.3); }
+
+/* ── BEFORE vs AFTER ── */
+.compare-section { margin-bottom: 28px; }
+.compare-section h2 {
+  font-size: 13px; font-weight: 700; color: #6b7a99;
+  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 14px;
+}
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 720px) { .compare-grid { grid-template-columns: 1fr; } }
+.compare-card {
+  border-radius: 14px; overflow: hidden;
+  border: 1px solid #1e2536;
+}
+.compare-card.bad  { border-color: #3a1a1a; }
+.compare-card.good { border-color: #1a3a2a; }
+.compare-head {
+  padding: 13px 18px; border-bottom: 1px solid;
+  display: flex; align-items: center; gap: 10px;
+}
+.compare-card.bad  .compare-head { background: #120c0c; border-color: #3a1a1a; }
+.compare-card.good .compare-head { background: #0c1510; border-color: #1a3a2a; }
+.compare-icon { font-size: 18px; }
+.compare-title { font-size: 14px; font-weight: 700; }
+.compare-card.bad  .compare-title { color: #f87171; }
+.compare-card.good .compare-title { color: #4ade80; }
+.compare-body { padding: 18px; background: #0a0d14; }
+.step-list { list-style: none; }
+.step-list li {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid #111825;
+  font-size: 13px; line-height: 1.5;
+}
+.step-list li:last-child { border-bottom: none; }
+.step-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+}
+.bad  .step-num { background: rgba(248,113,113,.15); color: #f87171; }
+.good .step-num { background: rgba(74,222,128,.12); color: #4ade80; }
+.step-text  { color: #c5cde0; }
+.step-sub   { font-size: 11px; color: #5a6480; margin-top: 2px; }
+.compare-foot {
+  padding: 12px 18px; display: flex; align-items: center; gap: 8px;
+  border-top: 1px solid;
+}
+.compare-card.bad  .compare-foot { background:#120c0c; border-color:#3a1a1a; }
+.compare-card.good .compare-foot { background:#0c1510; border-color:#1a3a2a; }
+.time-label { font-size: 12px; color: #6b7a99; }
+.time-val   { font-size: 22px; font-weight: 800; }
+.compare-card.bad  .time-val { color: #f87171; }
+.compare-card.good .time-val { color: #4ade80; }
+.time-unit  { font-size: 12px; color: #6b7a99; align-self: flex-end; margin-bottom: 3px; }
+
+/* ── FOOTER ── */
+.footer { text-align: center; padding: 28px; font-size: 12px; color: #2e3852; }
+.footer a { color: #5b6cf8; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">🤖</div>
+  <div class="header-text">
+    <h1>__CUSTOMER_NAME__ · AI 模型测试台</h1>
+    <p>多模型并排对比 · 实时流式输出 · Powered by PPIO Sandbox</p>
+  </div>
+  <div class="header-right">
+    <span class="badge">Sandbox Live Demo</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- INPUT -->
+  <div class="input-card">
+    <h2>输入 Prompt，所有模型同时回答</h2>
+    <div class="input-row">
+      <textarea id="prompt" placeholder="例如：用简洁的语言解释量子纠缠，并举一个生活中的类比。">用简洁的语言解释量子纠缠，并举一个生活中的类比。</textarea>
+      <div class="btn-group">
+        <button class="btn-primary" id="sendBtn" onclick="sendAll()">▶ 发送</button>
+        <button class="btn-ghost" onclick="clearAll()">清空</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODEL CARDS -->
+  <div class="grid" id="grid"></div>
+
+  <!-- MODEL PARAMS -->
+  <div class="params-section">
+    <div class="params-head">
+      <h3>📊 模型参数对比</h3>
+    </div>
+    <table class="params-table">
+      <thead>
+        <tr>
+          <th>模型</th>
+          <th>厂商</th>
+          <th>上下文</th>
+          <th>最大输出</th>
+          <th>工具调用</th>
+          <th>推理能力</th>
+          <th>特点</th>
+        </tr>
+      </thead>
+      <tbody id="paramsBody"></tbody>
+    </table>
+  </div>
+
+  <!-- BEFORE vs AFTER -->
+  <div class="compare-section">
+    <h2>⚡ 为什么选择 PPIO Sandbox？</h2>
+    <div class="compare-grid">
+      <div class="compare-card bad">
+        <div class="compare-head">
+          <span class="compare-icon">😰</span>
+          <span class="compare-title">传统方式</span>
+        </div>
+        <div class="compare-body bad">
+          <ul class="step-list">
+            <li>
+              <span class="step-num">1</span>
+              <div><div class="step-text">提交需求，等待排期</div><div class="step-sub">1-2 天</div></div>
+            </li>
+            <li>
+              <span class="step-num">2</span>
+              <div><div class="step-text">研发本地写代码、搭环境</div><div class="step-sub">1-2 天</div></div>
+            </li>
+            <li>
+              <span class="step-num">3</span>
+              <div><div class="step-text">推 GitHub，配 CI/CD Pipeline</div><div class="step-sub">需要提前搭好仓库和流水线</div></div>
+            </li>
+            <li>
+              <span class="step-num">4</span>
+              <div><div class="step-text">等待构建、部署到测试环境</div><div class="step-sub">10-30 分钟</div></div>
+            </li>
+            <li>
+              <span class="step-num">5</span>
+              <div><div class="step-text">你终于拿到链接，可以给客户用</div><div class="step-sub">全程需要研发全程介入</div></div>
+            </li>
+          </ul>
+        </div>
+        <div class="compare-foot">
+          <span class="time-label">预计耗时</span>
+          <span class="time-val">3-5</span>
+          <span class="time-unit">天</span>
+        </div>
+      </div>
+
+      <div class="compare-card good">
+        <div class="compare-head">
+          <span class="compare-icon">🚀</span>
+          <span class="compare-title">PPIO Sandbox</span>
+        </div>
+        <div class="compare-body good">
+          <ul class="step-list">
+            <li>
+              <span class="step-num">1</span>
+              <div><div class="step-text">描述需求：「帮我生成快手专属测试页」</div><div class="step-sub">你只需要说话</div></div>
+            </li>
+            <li>
+              <span class="step-num">2</span>
+              <div><div class="step-text">AI Agent 实时生成定制化代码</div><div class="step-sub">无需研发介入，代码在 Sandbox 里生成</div></div>
+            </li>
+            <li>
+              <span class="step-num">3</span>
+              <div><div class="step-text">自动上传到 Sandbox、触发 Docker 构建</div><div class="step-sub">零 CI/CD 配置，零 GitHub 仓库</div></div>
+            </li>
+            <li>
+              <span class="step-num">4</span>
+              <div><div class="step-text">Scale-to-Zero 自动部署</div><div class="step-sub">不用时自动缩容，不产生费用</div></div>
+            </li>
+            <li>
+              <span class="step-num">5</span>
+              <div><div class="step-text">你拿到专属 URL，直接发给客户</div><div class="step-sub">你现在访问的这个页面，就是这样生成的 ✅</div></div>
+            </li>
+          </ul>
+        </div>
+        <div class="compare-foot">
+          <span class="time-label">实际耗时</span>
+          <span class="time-val">~60</span>
+          <span class="time-unit">秒</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  Powered by <a href="https://ppio.com" target="_blank">PPIO</a> · 
+  Deployed via <a href="https://novita.ai" target="_blank">Novita Sandbox</a> · 
+  本页面由 AI Agent 生成并自动部署，全程零人工干预
+</div>
+
+<script>
+// ── CONFIG (injected at deploy time) ──
+const PROXY_URL = '__PROXY_URL__';
+const MODELS = __MODELS_JSON__;
+const MODEL_PARAMS = __PARAMS_JSON__;
+
+// ── Init UI ──
+function initCards() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  MODELS.forEach(m => {
+    grid.innerHTML += `
+    <div class="model-card" id="card-${m.id}">
+      <div class="card-head">
+        <div class="dot" id="dot-${m.id}"></div>
+        <div class="model-name">${m.display}</div>
+        <div class="model-tag">${m.provider}</div>
+        <div class="model-time" id="time-${m.id}"></div>
+      </div>
+      <div class="card-body" id="body-${m.id}">
+        <span class="placeholder">等待发送...</span>
+      </div>
+      <div class="card-foot">
+        <span id="chars-${m.id}">─</span>
+        <span id="ttft-${m.id}"></span>
+      </div>
+    </div>`;
+  });
+}
+
+function initParams() {
+  const tbody = document.getElementById('paramsBody');
+  tbody.innerHTML = '';
+  MODEL_PARAMS.forEach(p => {
+    tbody.innerHTML += `<tr>
+      <td class="param-name">${p.name}</td>
+      <td><span class="badge-blue">${p.provider}</span></td>
+      <td class="param-val">${p.context}</td>
+      <td class="param-val">${p.maxOutput}</td>
+      <td>${p.tools ? '<span class="badge-green">✓ 支持</span>' : '<span class="badge-amber">─</span>'}</td>
+      <td>${p.reasoning ? '<span class="badge-green">✓ 有</span>' : '<span class="badge-amber">─</span>'}</td>
+      <td class="param-desc">${p.note}</td>
+    </tr>`;
+  });
+}
+
+// ── Call one model ──
+async function callModel(m, prompt) {
+  const bodyEl = document.getElementById(`body-${m.id}`);
+  const dotEl  = document.getElementById(`dot-${m.id}`);
+  const timeEl = document.getElementById(`time-${m.id}`);
+  const charEl = document.getElementById(`chars-${m.id}`);
+  const ttftEl = document.getElementById(`ttft-${m.id}`);
+  const card   = document.getElementById(`card-${m.id}`);
+
+  bodyEl.innerHTML = '';
+  dotEl.className = 'dot thinking';
+  card.classList.add('streaming');
+  const t0 = Date.now();
+  let firstToken = null, chars = 0;
+
+  try {
+    const PPIO_API_KEY = '__PPIO_API_KEY__';
+    const res = await fetch(`${PROXY_URL}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${PPIO_API_KEY}` },
+      body: JSON.stringify({
+        model: m.id,
+        messages: [{ role: 'user', content: prompt }],
+        stream: true,
+        max_tokens: 1024
+      })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const raw = line.slice(6).trim();
+        if (raw === '[DONE]') continue;
+        try {
+          const delta = JSON.parse(raw)?.choices?.[0]?.delta?.content || '';
+          if (delta) {
+            if (!firstToken) firstToken = Date.now();
+            chars += delta.length;
+            bodyEl.innerHTML += delta.replace(/\n/g, '<br>');
+            bodyEl.scrollTop = bodyEl.scrollHeight;
+            dotEl.className = 'dot ready';
+          }
+        } catch {}
+      }
+    }
+    const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+    const ttft = firstToken ? ((firstToken - t0) / 1000).toFixed(2) : '─';
+    timeEl.textContent = `${elapsed}s`;
+    charEl.textContent = `⌨ ${chars} 字`;
+    ttftEl.textContent = `⚡ TTFT ${ttft}s`;
+  } catch (e) {
+    bodyEl.innerHTML = `<span style="color:#f87171">❌ ${e.message}</span>`;
+    dotEl.className = 'dot';
+  }
+  card.classList.remove('streaming');
+}
+
+// ── Send all ──
+async function sendAll() {
+  const prompt = document.getElementById('prompt').value.trim();
+  if (!prompt) return;
+  document.getElementById('sendBtn').disabled = true;
+  MODELS.forEach(m => {
+    document.getElementById(`body-${m.id}`).innerHTML = '<span class="placeholder">思考中...</span>';
+    document.getElementById(`dot-${m.id}`).className = 'dot thinking';
+    document.getElementById(`time-${m.id}`).textContent = '';
+    document.getElementById(`chars-${m.id}`).textContent = '─';
+    document.getElementById(`ttft-${m.id}`).textContent = '';
+  });
+  await Promise.allSettled(MODELS.map(m => callModel(m, prompt)));
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function clearAll() {
+  MODELS.forEach(m => {
+    document.getElementById(`body-${m.id}`).innerHTML = '<span class="placeholder">等待发送...</span>';
+    document.getElementById(`dot-${m.id}`).className = 'dot';
+    document.getElementById(`time-${m.id}`).textContent = '';
+    document.getElementById(`chars-${m.id}`).textContent = '─';
+    document.getElementById(`ttft-${m.id}`).textContent = '';
+  });
+  document.getElementById('prompt').value = '';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initCards();
+  initParams();
+  document.getElementById('prompt').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendAll();
+  });
+});
+</script>
+</body>
+</html>
